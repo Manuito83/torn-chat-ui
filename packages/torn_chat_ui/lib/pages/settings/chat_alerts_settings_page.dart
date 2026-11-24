@@ -21,12 +21,7 @@ class ChatAlertsSettingsPage extends StatelessWidget {
         final seconds = prefs.tickerSeconds == 0 ? 'until dismissed' : '${prefs.tickerSeconds} s';
         return [
           const ChatSettingsHeading('Phone'),
-          AlertRow(
-            title: 'DM notifications',
-            subtitle: alertDmPushText,
-            value: prefs.dmPush,
-            onChanged: prefs.setDmPush,
-          ),
+          const DmPushRow(),
           if (openAlerts != null) ...[
             const ChatSettingsNote('Same switch as in Alerts'),
             Align(

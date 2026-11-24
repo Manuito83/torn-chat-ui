@@ -1,9 +1,62 @@
 import 'package:material_ui/material_ui.dart';
 import 'chat_scope.dart';
+import 'chat_toast.dart';
 
 String get alertDmPushText =>
     'Direct messages reach you with ${chatRuntime().platformHost.appName} closed. '
     'Other chats alert only while it is open or just left';
+
+class DmPushRow extends StatelessWidget {
+  final String? subtitle;
+  final Widget? extra;
+  final ValueChanged<bool>? onChanged;
+
+  const DmPushRow({super.key, this.subtitle, this.extra, this.onChanged});
+
+  void _set(bool enabled) {
+    final chat = chatRuntime();
+    chat.prefs.setDmPush(enabled);
+    if (enabled && chat.session.noLogin) {
+      final path = chat.platformHost.loginSettingsPath;
+      chatToast(
+        'Log in with Torn${path == null ? '' : ' in $path'} to get DM notifications with the app closed',
+        seconds: 4,
+      );
+    }
+    onChanged?.call(enabled);
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final chat = chatRuntime();
+    final login = chat.session.login;
+    return ListenableBuilder(
+      listenable: Listenable.merge([chat.prefs, ?login]),
+      builder: (context, _) {
+        final warn = chat.prefs.dmPush && chat.session.noLogin;
+        return AlertRow(
+          title: 'DM notifications',
+          subtitle: subtitle ?? alertDmPushText,
+          extra: warn || extra != null
+              ? Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    if (warn)
+                      Text(
+                        'No Torn login: only works with the app open',
+                        style: TextStyle(fontSize: 11.5, color: Theme.of(context).colorScheme.error),
+                      ),
+                    ?extra,
+                  ],
+                )
+              : null,
+          value: chat.prefs.dmPush,
+          onChanged: _set,
+        );
+      },
+    );
+  }
+}
 
 class AlertRow extends StatelessWidget {
   final String title;

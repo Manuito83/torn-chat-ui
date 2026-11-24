@@ -89,6 +89,10 @@ class ChatSession {
   /// Chat connection runs
   bool get shouldRun => listens && !_chat.loggedOut;
 
+  ValueListenable<ChatLogin>? get login => _login;
+
+  bool get noLogin => _login?.value.none ?? false;
+
   Future<void> _publishAppIconMenu() => _platform.publishShortcuts();
 
   Future<void> start({ValueListenable<ChatLogin>? login}) async {
