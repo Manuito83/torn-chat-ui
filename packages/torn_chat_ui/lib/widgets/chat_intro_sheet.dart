@@ -118,7 +118,8 @@ class _ChatIntro extends StatelessWidget {
           Text('It needs a Torn page open in the browser', style: small),
           const SizedBox(height: 18),
           if (welcome)
-            for (final e in chatHelp.where((e) => e.spots.contains(ChatHelpSpot.intro))) entry(e.icon, e.title, e.text)
+            for (final e in chatHelpShown().where((e) => e.spots.contains(ChatHelpSpot.intro)))
+              entry(e.icon, e.title, e.text)
           else ...[
             for (final group in chatHelpGroupsOf(needs))
               if (needs.isNotEmpty && group == ChatHelpGroup.accessibility)
@@ -131,7 +132,9 @@ class _ChatIntro extends StatelessWidget {
                   childrenPadding: const EdgeInsets.only(top: 4),
                   shape: const Border(),
                   collapsedShape: const Border(),
-                  children: [for (final e in chatHelp.where((e) => e.group == group)) entry(e.icon, e.title, e.text)],
+                  children: [
+                    for (final e in chatHelpShown().where((e) => e.group == group)) entry(e.icon, e.title, e.text),
+                  ],
                 ),
           ],
           if (welcome) ...[

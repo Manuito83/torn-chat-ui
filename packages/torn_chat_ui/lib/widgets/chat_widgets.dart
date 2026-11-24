@@ -1216,6 +1216,7 @@ class ChatSessionMessage extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final chat = ChatScope.of(context);
+    final loginPath = chat.platformHost.loginSettingsPath;
     final outage = const [ChatConnection.offline, ChatConnection.tornDown, ChatConnection.slowLoad].contains(state);
     final browser = state == ChatConnection.twoFactor || state == ChatConnection.needsBrowser;
     final (icon, title, subtitle) = switch (state) {
@@ -1248,7 +1249,8 @@ class ChatSessionMessage extends StatelessWidget {
       _ => (
         Icons.lock_outline_rounded,
         'Not logged in to Torn',
-        'The chat uses your Torn login, like the website. Go to Settings > Torn Authentication and sign in '
+        'The chat uses your Torn login, like the website. '
+            '${loginPath == null ? 'Sign in' : 'Go to $loginPath and sign in'} '
             'with Google${Platform.isIOS ? ', Apple' : ''} or your Torn email and password. '
             'The chat then connects by itself',
       ),

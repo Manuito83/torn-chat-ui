@@ -16,6 +16,7 @@ import '../models/chat_source.dart';
 import '../models/chat_status.dart';
 import '../providers/chat_api_host.dart';
 import '../providers/chat_platform_host.dart';
+import '../widgets/chat_feature_slots.dart';
 import '../widgets/chat_scope.dart';
 
 final chatNow = DateTime(2026, 10, 14, 12);
@@ -297,8 +298,10 @@ ChatRuntime resetTestChat([ChatRuntime? chat]) {
 }
 
 /// Chat on fakes, engine never started
-ChatRuntime fakeChatRuntime({ChatApiHost? apiHost, ChatPlatformHost? platformHost}) => ChatRuntime(
-  apiHost: apiHost ?? FakeChatApiHost(),
-  platformHost: platformHost ?? FakeChatPlatformHost(),
-  source: FakeChatSource()..available = false,
-);
+ChatRuntime fakeChatRuntime({ChatApiHost? apiHost, ChatPlatformHost? platformHost, ChatFeatureSlots? slots}) =>
+    ChatRuntime(
+      apiHost: apiHost ?? FakeChatApiHost(),
+      platformHost: platformHost ?? FakeChatPlatformHost(),
+      slots: slots,
+      source: FakeChatSource()..available = false,
+    );

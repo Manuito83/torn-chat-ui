@@ -55,13 +55,69 @@ String chatNeedsText(Set<ChatNeed> needs) {
 }
 
 List<ChatHelpEntry> chatHelpOf(ChatHelpGroup group, Set<ChatNeed> needs) {
-  final all = chatHelp.where((e) => e.group == group);
+  final all = chatHelpShown().where((e) => e.group == group);
   bool fits(ChatHelpEntry e) => e.needs.any(needs.contains);
   return [...all.where(fits), ...all.where((e) => !fits(e))];
 }
 
-String _withAppName(String text) =>
-    text.contains('{app}') ? text.replaceAll('{app}', chatRuntime().platformHost.appName) : text;
+/// Entries that make sense in this app
+List<ChatHelpEntry> chatHelpShown() => [
+  for (final e in chatHelp)
+    if (e.shown) e,
+];
+
+String _withAppName(String text) {
+  final host = chatRuntime().platformHost;
+  final others = switch ((host.hasBrowser, host.hasSideMenu)) {
+    (true, true) =>
+      '. To have the chat button in the browser or the side menu instead, pick Browser, Menu header or Menu bar',
+    (true, false) => '. To have the chat button in the browser instead, pick Browser',
+    (false, true) => '. To have the chat button in the side menu instead, pick Menu header or Menu bar',
+    (false, false) => '',
+  };
+  final drawer = host.sideMenuSettingsPath;
+  final highlight = host.highlightSettingsPath;
+  return text
+      .replaceAll('{app}', host.appName)
+      .replaceAll('{login}', host.loginSettingsPath ?? '')
+      .replaceAll('{drawerMoves}', drawer == null ? '' : ', and $drawer moves it')
+      .replaceAll(
+        '{highlightFrom}',
+        highlight == null ? '' : 'Words you add in $highlight > Highlight words also show in the chat. ',
+      )
+      .replaceAll('{otherButtons}', others.isEmpty ? '' : '$others in Chat settings > Chat button');
+}
+
+/// What the host app has
+enum ChatHelpFeature {
+  browser,
+  sideMenu,
+  webChat,
+  browserHighlight,
+  factionBar,
+  factionMarks,
+  appNotes,
+  playerActions,
+  appIconMenu,
+  shareLinks,
+  sharesToChat,
+  loginPath;
+
+  bool inApp(ChatRuntime chat) => switch (this) {
+    browser => chat.platformHost.hasBrowser,
+    sideMenu => chat.platformHost.hasSideMenu,
+    webChat => chat.platformHost.webChatHidden != null,
+    browserHighlight => chat.platformHost.browserHighlight != null,
+    factionBar => chat.slots.factionTitlePillsBuilder != null,
+    factionMarks => chat.slots.specialMessageBuilder != null,
+    appNotes => chat.slots.getAppPlayerNote != null,
+    playerActions => chat.slots.playerActionChipsBuilder != null,
+    appIconMenu => chat.slots.onOpenAppIconMenu != null,
+    shareLinks => chat.slots.listBrowserTabs != null || chat.slots.listInstalledScripts != null,
+    sharesToChat => chat.platformHost.sharesToChat,
+    loginPath => chat.platformHost.loginSettingsPath != null,
+  };
+}
 
 class ChatHelpEntry {
   const ChatHelpEntry(
@@ -74,6 +130,8 @@ class ChatHelpEntry {
     this.actions = const {},
     this.withSlots = false,
     this.needs = const {},
+    this.requires,
+    this.without,
   }) : _title = title,
        _text = text;
 
@@ -93,10 +151,22 @@ class ChatHelpEntry {
   /// Shown first with these phone settings
   final Set<ChatNeed> needs;
 
-  String get title => _withAppName(_title);
+  /// Hidden if the app lacks it
+  final ChatHelpFeature? requires;
+  final ({String title, String text})? without;
+
+  bool get _inApp => requires?.inApp(chatRuntime()) ?? true;
+
+  bool get shown => _inApp || without != null;
+
+  String get title => _withAppName(_inApp ? _title : without!.title);
 
   String get text => _withAppName(
-    withSlots ? '$_text:\n${ChatTemplate.slots.map((s) => '${s.tag} - ${s.help}').join('\n')}' : _text,
+    !_inApp
+        ? without!.text
+        : withSlots
+        ? '$_text:\n${ChatTemplate.slots.map((s) => '${s.tag} - ${s.help}').join('\n')}'
+        : _text,
   );
 }
 
@@ -105,7 +175,7 @@ class ChatHelpEntry {
   required List<ChatQuickRow> rows,
   required bool Function(String id) isOff,
 }) {
-  final quick = chatHelp.where((e) => e.spots.contains(ChatHelpSpot.quick));
+  final quick = chatHelpShown().where((e) => e.spots.contains(ChatHelpSpot.quick));
   final actionRows = rows.where((t) => t == ChatQuickRow.actions).length;
   final split = chatQuickRowsSplit(order, rows: actionRows);
   final shown = <ChatHelpEntry>{};
@@ -138,8 +208,7 @@ const chatHelp = <ChatHelpEntry>[
     'Tap it to open the full chat, or a chat window if you pick Window in Chat settings > Chat button. Long press '
         'it for Window, Full chat and Chat settings. Drag it anywhere, or push it against an edge to tuck it away '
         'and tap it to bring it back. A double tap marks your chats as read, with Undo. Global, Trade, hidden and '
-        'archived chats are skipped. A red cloud means the chat is not connected. To have the chat button in the '
-        'browser or the side menu instead, pick Browser, Menu header or Menu bar in Chat settings > Chat button',
+        'archived chats are skipped. A red cloud means the chat is not connected{otherButtons}',
     spots: {ChatHelpSpot.intro},
     scenes: ['chatBubble', 'chatWindow'],
   ),
@@ -157,9 +226,10 @@ const chatHelp = <ChatHelpEntry>[
     Icons.menu_rounded,
     'The chat in the side menu',
     'Menu header puts the bubble on the side menu logo, with the same unread counts. Menu bar adds a Chat row '
-        'above Profile instead, and Settings > Drawer sections moves it. Tap either one to open the chat, long press '
+        'above Profile instead{drawerMoves}. Tap either one to open the chat, long press '
         'it for Window, Full chat and Chat settings. Both need the in-app chat on and a working API key',
     scenes: ['chatDrawer', 'chatMenuBar'],
+    requires: ChatHelpFeature.sideMenu,
   ),
   ChatHelpEntry(
     ChatHelpGroup.start,
@@ -171,6 +241,7 @@ const chatHelp = <ChatHelpEntry>[
         'unread counts',
     spots: {ChatHelpSpot.intro},
     scenes: ['chatBrowser'],
+    requires: ChatHelpFeature.browser,
   ),
   ChatHelpEntry(
     ChatHelpGroup.start,
@@ -195,6 +266,7 @@ const chatHelp = <ChatHelpEntry>[
     'Chat settings > Hide Torn\'s web chat in browser tabs takes Torn\'s own chat out of every open and new tab. '
         'It stays hidden only while the in-app chat is on or the browser chat icon is shown. Otherwise Torn\'s chat '
         'comes back, and your choice is kept for later',
+    requires: ChatHelpFeature.webChat,
   ),
   ChatHelpEntry(
     ChatHelpGroup.start,
@@ -207,10 +279,11 @@ const chatHelp = <ChatHelpEntry>[
     ChatHelpGroup.start,
     Icons.login_rounded,
     'Logging in',
-    'The chat uses your Torn login, like the website. Sign in at Settings > Torn Authentication with Google, '
+    'The chat uses your Torn login, like the website. Sign in at {login} with Google, '
         'Apple (iOS) or your Torn email and password, and the chat connects by itself. If Torn asks for a '
         'two-factor code, enter it in the browser',
     spots: {ChatHelpSpot.intro},
+    requires: ChatHelpFeature.loginPath,
   ),
   ChatHelpEntry(
     ChatHelpGroup.alerts,
@@ -341,6 +414,7 @@ const chatHelp = <ChatHelpEntry>[
         'card they can install in {app}',
     spots: {ChatHelpSpot.quick},
     actions: {'tab', 'script'},
+    requires: ChatHelpFeature.shareLinks,
   ),
   ChatHelpEntry(
     ChatHelpGroup.writing,
@@ -357,13 +431,21 @@ const chatHelp = <ChatHelpEntry>[
     'The chat icon in the top bar of a target or member, Share to chat on a foreign stock or ranked war card, '
         'and a swipe left on a stakeout put a clean text in the message box of the chat you pick. Nothing goes '
         'out until you tap Send',
+    requires: ChatHelpFeature.sharesToChat,
   ),
   ChatHelpEntry(
     ChatHelpGroup.alerts,
     Icons.highlight_rounded,
     'Highlight words',
-    'Words you add in Settings > Browser > Highlight words also show in the chat. In Chat settings > Alerts > '
+    '{highlightFrom}In Chat settings > Alerts > '
         'Highlight words, the bell next to a word alerts for it, only in chats with Alert on set to Everything',
+    requires: ChatHelpFeature.browserHighlight,
+    without: (
+      title: 'Highlight words',
+      text:
+          'Words you add in Chat settings > Alerts > Highlight words show highlighted in the chat. The bell next to '
+          'a word alerts for it, only in chats with Alert on set to Everything',
+    ),
   ),
   ChatHelpEntry(
     ChatHelpGroup.alerts,
@@ -447,6 +529,11 @@ const chatHelp = <ChatHelpEntry>[
     Icons.sticky_note_2_outlined,
     'Chat notes',
     'A player\'s menu has two notes. Chat note shows only in the chat, Player note everywhere in {app}',
+    requires: ChatHelpFeature.appNotes,
+    without: (
+      title: 'Chat note',
+      text: 'A player\'s menu has a chat note. It shows only in the chat',
+    ),
   ),
   ChatHelpEntry(
     ChatHelpGroup.alerts,
@@ -455,6 +542,13 @@ const chatHelp = <ChatHelpEntry>[
     'In a player\'s menu, one tap adds them to your stakeouts, targets or friends, and another removes them. '
         'Watching alerts you when they come online, leave hospital or land, depending on their status. Add to chat '
         'friends keeps them in the Chat tab of Friends. Tap the name at the top of a private chat to get there',
+    requires: ChatHelpFeature.playerActions,
+    without: (
+      title: 'Chat friends',
+      text:
+          'In a player\'s menu, Add to chat friends keeps them in the Chat tab of Friends. Tap the name at the top '
+          'of a private chat to get there',
+    ),
   ),
   ChatHelpEntry(
     ChatHelpGroup.writing,
@@ -477,6 +571,7 @@ const chatHelp = <ChatHelpEntry>[
     'The faction chat shows your chain and ranked war on top, with a note when the chain gets low, and who is '
         'online under them. The crossed swords open targets, war, retals and the finder at any time. Watch retals, '
         'in the Retals tab, adds a line for each retal. Choose what shows in Chat settings > Faction room',
+    requires: ChatHelpFeature.factionBar,
   ),
   ChatHelpEntry(
     ChatHelpGroup.rooms,
@@ -486,6 +581,7 @@ const chatHelp = <ChatHelpEntry>[
         'many are on watch: orange when someone needs relief, red when nobody watches a chain that can break. A '
         'watch ends at its time or when the chain goes into cooldown. The Watcher is your own alarm, separate from '
         'watch',
+    requires: ChatHelpFeature.factionBar,
   ),
   ChatHelpEntry(
     ChatHelpGroup.rooms,
@@ -499,6 +595,7 @@ const chatHelp = <ChatHelpEntry>[
         '"[PDA] Retal available: Name - 1.2B (spy) - until 14:05:19 TCT - '
         'https://www.torn.com/page.php?sid=attack&user2ID=1234567": the stats part is optional and the TCT time '
         'is when the retal ends, 5 minutes at most',
+    requires: ChatHelpFeature.factionMarks,
   ),
   ChatHelpEntry(
     ChatHelpGroup.rooms,
@@ -564,6 +661,7 @@ const chatHelp = <ChatHelpEntry>[
     'App icon shortcuts',
     'Long press the {app} icon to jump to a chat. Pick which ones in Chat settings > Chat button > '
         'App icon menu',
+    requires: ChatHelpFeature.appIconMenu,
   ),
   ChatHelpEntry(
     ChatHelpGroup.accessibility,

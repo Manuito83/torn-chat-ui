@@ -15,6 +15,7 @@ class ChatAlertsSettingsPage extends StatelessWidget {
         final chat = ChatScope.of(context);
         final prefs = chat.prefs;
         final openAlerts = chat.slots.onOpenAppAlerts;
+        final highlightPath = chat.platformHost.highlightSettingsPath;
         final words = prefs.browserWords;
         final alerting = words.where(prefs.alertWords.contains).length;
         final seconds = prefs.tickerSeconds == 0 ? 'until dismissed' : '${prefs.tickerSeconds} s';
@@ -54,7 +55,9 @@ class ChatAlertsSettingsPage extends StatelessWidget {
                 : '${words.length} ${words.length == 1 ? 'word' : 'words'}, $alerting alerting',
             page: ChatSettingsSubpage(
               title: 'Highlight words',
-              description: 'Same list as Settings > Browser. The bell alerts only in chats set to Everything',
+              description:
+                  '${highlightPath == null ? 'Words that highlight in the chat' : 'Same list as $highlightPath'}. '
+                  'The bell alerts only in chats set to Everything',
               builder: (_) => const [ChatHighlightWords()],
             ),
           ),

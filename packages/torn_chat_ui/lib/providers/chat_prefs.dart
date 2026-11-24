@@ -49,7 +49,15 @@ enum ChatGlowMode { ticker, custom, off }
 
 enum ChatImageAutoLoad { never, torn, always }
 
-enum ChatLauncher { bubble, browser, menuHeader, menuBar }
+enum ChatLauncher {
+  bubble,
+  browser,
+  menuHeader,
+  menuBar;
+
+  /// This one if offered, else the bubble
+  ChatLauncher among(Set<ChatLauncher> offered) => offered.contains(this) ? this : bubble;
+}
 
 enum ChatLauncherTap { full, window }
 
@@ -75,9 +83,14 @@ enum ChatQuickRow {
 }
 
 class ChatPrefs extends ChangeNotifier {
-  ChatPrefs([ChatPrefsStore? store]) : store = store ?? MemoryChatPrefsStore();
+  ChatPrefs([ChatPrefsStore? store, Set<ChatLauncher>? launchers])
+    : store = store ?? MemoryChatPrefsStore(),
+      launchers = launchers ?? ChatLauncher.values.toSet();
 
   final ChatPrefsStore store;
+
+  /// Chat buttons the app has
+  final Set<ChatLauncher> launchers;
 
   // Mirrored for background isolates
   static const String dmPushKey = chatDmPushKey;
@@ -408,7 +421,8 @@ class ChatPrefs extends ChangeNotifier {
     swipeLeft = ChatSwipeAction.of(await store.getNativeChatSwipeLeft());
     ticker = await store.getNativeChatTicker();
     final launcherName = await store.getNativeChatLauncher();
-    launcher = ChatLauncher.values.where((l) => l.name == launcherName).firstOrNull ?? ChatLauncher.bubble;
+    launcher =
+        (ChatLauncher.values.where((l) => l.name == launcherName).firstOrNull ?? ChatLauncher.bubble).among(launchers);
     final tapName = await store.getNativeChatLauncherTap();
     launcherTap = ChatLauncherTap.values.where((t) => t.name == tapName).firstOrNull ?? ChatLauncherTap.full;
     final quickName = await store.getNativeChatQuickFrom();
@@ -1303,8 +1317,8 @@ class ChatPrefs extends ChangeNotifier {
   }
 
   void setLauncher(ChatLauncher value) {
-    launcher = value;
-    store.setNativeChatLauncher(value.name);
+    launcher = value.among(launchers);
+    store.setNativeChatLauncher(launcher.name);
     notifyListeners();
   }
 

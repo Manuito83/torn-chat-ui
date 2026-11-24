@@ -3,6 +3,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:torn_chat_core/split_side.dart';
 
 import '../models/chat_reminder.dart';
+import 'chat_prefs.dart';
 
 enum ChatAppTheme { light, dark, extraDark }
 
@@ -22,6 +23,28 @@ abstract class ChatPlatformHost {
   String get appName;
 
   String? get appIconAsset => null;
+
+  bool get hasBrowser => false;
+
+  bool get hasSideMenu => false;
+
+  Set<ChatLauncher> get launchers => {
+    ChatLauncher.bubble,
+    if (hasBrowser) ChatLauncher.browser,
+    if (hasSideMenu) ...[ChatLauncher.menuHeader, ChatLauncher.menuBar],
+  };
+
+  /// App buttons that fill the message box
+  bool get sharesToChat => false;
+
+  /// Sign-in settings path, null if none
+  String? get loginSettingsPath => null;
+
+  /// Side menu settings path, null if none
+  String? get sideMenuSettingsPath => null;
+
+  /// Highlight words path, null if none
+  String? get highlightSettingsPath => null;
 
   bool get engineEnabled;
 

@@ -1,3 +1,5 @@
+import 'dart:math' as math;
+
 import 'package:material_ui/material_ui.dart';
 import '../providers/chat_prefs.dart';
 import 'chat_help.dart';
@@ -46,33 +48,42 @@ class ChatSettingsTile extends StatelessWidget {
 class ChatLauncherPicker extends StatelessWidget {
   const ChatLauncherPicker({super.key});
 
-  // Four do not fit in one row
-  static const _rows = [
-    [(ChatLauncher.bubble, 'Bubble'), (ChatLauncher.browser, 'Browser')],
-    [(ChatLauncher.menuHeader, 'Menu header'), (ChatLauncher.menuBar, 'Menu bar')],
-  ];
-
   @override
   Widget build(BuildContext context) => ListenableBuilder(
     listenable: ChatScope.of(context).prefs,
-    builder: (context, _) => Column(
-      spacing: 8,
-      children: [
-        for (final row in _rows)
-          SizedBox(
-            width: double.infinity,
-            child: SegmentedButton<ChatLauncher>(
-              showSelectedIcon: false,
-              emptySelectionAllowed: true,
-              style: const ButtonStyle(padding: WidgetStatePropertyAll(EdgeInsets.symmetric(horizontal: 4))),
-              segments: [for (final (value, label) in row) ButtonSegment(value: value, label: Text(label))],
-              selected: {ChatScope.of(context).prefs.launcher}.intersection({for (final (value, _) in row) value}),
-              onSelectionChanged: (v) {
-                if (v.isNotEmpty) ChatScope.read(context).prefs.setLauncher(v.first);
-              },
+    builder: (context, _) {
+      const labels = {
+        ChatLauncher.bubble: 'Bubble',
+        ChatLauncher.browser: 'Browser',
+        ChatLauncher.menuHeader: 'Menu header',
+        ChatLauncher.menuBar: 'Menu bar',
+      };
+      final offered = ChatScope.of(context).prefs.launchers;
+      final options = [
+        for (final e in labels.entries)
+          if (offered.contains(e.key)) (e.key, e.value),
+      ];
+      // Four do not fit in one row
+      final rows = [for (var i = 0; i < options.length; i += 2) options.sublist(i, math.min(i + 2, options.length))];
+      return Column(
+        spacing: 8,
+        children: [
+          for (final row in rows)
+            SizedBox(
+              width: double.infinity,
+              child: SegmentedButton<ChatLauncher>(
+                showSelectedIcon: false,
+                emptySelectionAllowed: true,
+                style: const ButtonStyle(padding: WidgetStatePropertyAll(EdgeInsets.symmetric(horizontal: 4))),
+                segments: [for (final (value, label) in row) ButtonSegment(value: value, label: Text(label))],
+                selected: {ChatScope.of(context).prefs.launcher}.intersection({for (final (value, _) in row) value}),
+                onSelectionChanged: (v) {
+                  if (v.isNotEmpty) ChatScope.read(context).prefs.setLauncher(v.first);
+                },
+              ),
             ),
-          ),
-      ],
-    ),
+        ],
+      );
+    },
   );
 }

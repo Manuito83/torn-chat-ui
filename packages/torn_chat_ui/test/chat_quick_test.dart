@@ -7,6 +7,7 @@ import 'package:torn_chat_ui/models/chat_template.dart';
 import 'package:torn_chat_ui/providers/chat_backup.dart';
 import 'package:torn_chat_ui/providers/chat_prefs.dart';
 import 'package:torn_chat_ui/providers/chat_prefs_store.dart';
+import 'package:torn_chat_ui/widgets/chat_feature_slots.dart';
 import 'package:torn_chat_ui/widgets/chat_help.dart';
 import 'package:torn_chat_ui/widgets/chat_slot_sheet.dart';
 
@@ -183,6 +184,13 @@ void main() {
   group('guide', () {
     List<String> titles(List<ChatHelpEntry> list) => [for (final e in list) e.title];
     const actions = ChatQuickRow.actions;
+    setUp(
+      () => resetTestChat(
+        fakeChatRuntime(
+          slots: ChatFeatureSlots(listBrowserTabs: (c) async => const [], listInstalledScripts: (c) => const []),
+        ),
+      ),
+    );
 
     test('guide order', () {
       final guide = quickGuide(

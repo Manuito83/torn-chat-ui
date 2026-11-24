@@ -84,7 +84,7 @@ class ChatRuntime {
   ChatSession createSession() => ChatSession(onStartShareIn: ChatShareIn.start);
 
   late final ChatFeatureSlots slots = _slots ?? createSlots();
-  late final ChatPrefs prefs = ChatPrefs(_prefsStore)..addListener(() => windows.dropBubbles());
+  late final ChatPrefs prefs = ChatPrefs(_prefsStore, platformHost.launchers)..addListener(() => windows.dropBubbles());
   late final ChatSource _source = createSource();
   late final TornChatApi api = TornChatApi(prefs, apiHost, playerCards, roster);
   late final ChatController controller = ChatController(_source, prefs, api, () => previews.busy, statsHost);
