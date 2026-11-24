@@ -17,6 +17,7 @@ class ChatLauncherSettingsPage extends StatelessWidget {
         final chat = ChatScope.of(context);
         final prefs = chat.prefs;
         final openIconMenu = chat.slots.onOpenAppIconMenu?.call(context);
+        final app = chat.platformHost.appName;
         return [
           Padding(
             padding: const EdgeInsets.fromLTRB(16, 4, 16, 6),
@@ -76,7 +77,7 @@ class ChatLauncherSettingsPage extends StatelessWidget {
           if (openIconMenu != null)
             ListTile(
               title: const Text('App icon menu'),
-              subtitle: const Text('Pick what a long press on the Torn PDA icon shows'),
+              subtitle: Text('Pick what a long press on the $app icon shows'),
               trailing: const Icon(Icons.chevron_right_rounded),
               onTap: openIconMenu,
             ),
@@ -84,7 +85,7 @@ class ChatLauncherSettingsPage extends StatelessWidget {
             title: const Text('Chat icon on Torn profiles'),
             subtitle: Text(
               prefs.profileIcon == ChatProfileIcon.pda
-                  ? 'Opens a private chat window in Torn PDA'
+                  ? 'Opens a private chat window in $app'
                   : 'Opens the chat on Torn\'s own page',
             ),
           ),
@@ -94,9 +95,9 @@ class ChatLauncherSettingsPage extends StatelessWidget {
               width: double.infinity,
               child: SegmentedButton<ChatProfileIcon>(
                 showSelectedIcon: false,
-                segments: const [
-                  ButtonSegment(value: ChatProfileIcon.pda, label: Text('Torn PDA')),
-                  ButtonSegment(value: ChatProfileIcon.torn, label: Text('Torn')),
+                segments: [
+                  ButtonSegment(value: ChatProfileIcon.pda, label: Text(app)),
+                  const ButtonSegment(value: ChatProfileIcon.torn, label: Text('Torn')),
                 ],
                 selected: {prefs.profileIcon},
                 onSelectionChanged: (v) => prefs.setProfileIcon(v.first),

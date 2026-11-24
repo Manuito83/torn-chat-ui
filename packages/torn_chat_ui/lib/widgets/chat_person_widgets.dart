@@ -12,9 +12,9 @@ Future<void> confirmChatBlock(BuildContext context, ChatUser user) async {
     context: context,
     builder: (context) => AlertDialog(
       title: Text('Block ${user.name}?'),
-      content: const Text(
+      content: Text(
         'Torn stops their private messages and mail to you, on every device. '
-        'To hide them only in Torn PDA, use Ignore instead',
+        'To hide them only in ${ChatScope.read(context).platformHost.appName}, use Ignore instead',
       ),
       actions: [
         TextButton(onPressed: () => Navigator.pop(context, false), child: const Text('Cancel')),
@@ -106,7 +106,7 @@ class _ChatPersonSheetState extends State<_ChatPersonSheet> {
                   ListTile(
                     leading: ChatAvatar(user: user, size: 40),
                     title: Text('Customize ${user.name}'),
-                    subtitle: const Text('Only you see this, only in Torn PDA'),
+                    subtitle: Text('Only you see this, only in ${_runtime.platformHost.appName}'),
                     trailing: style.isEmpty
                         ? null
                         : TextButton(

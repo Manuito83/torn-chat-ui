@@ -227,7 +227,7 @@ class ChatBackup {
   });
 
   /// Throws a FormatException to show
-  static ChatBackup parse(String text) {
+  static ChatBackup parse(String text, {String app = 'the app'}) {
     Object? json;
     try {
       json = jsonDecode(text.trim());
@@ -238,7 +238,7 @@ class ChatBackup {
       throw const FormatException('This is not a chat backup');
     }
     if (json['version'] != version) {
-      throw const FormatException('This backup is from a different version of Torn PDA and can\'t be imported');
+      throw FormatException('This backup is from a different version of $app and can\'t be imported');
     }
     final prefs = json['prefs'] as Map;
     List<String>? strings(String key) => prefs[key] is List ? [...(prefs[key] as List).whereType<String>()] : null;

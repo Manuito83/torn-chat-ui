@@ -53,7 +53,8 @@ class ChatIgnoredPage extends StatelessWidget {
     return ChatSettingsSubpage(
       title: 'Ignored players',
       description:
-          'Their messages are hidden only in Torn PDA. Tap a name in the chat to ignore someone. '
+          'Their messages are hidden only in ${ChatScope.of(context).platformHost.appName}. '
+          'Tap a name in the chat to ignore someone. '
           'Players you block in Torn are hidden too',
       builder: (context) {
         final prefs = ChatScope.of(context).prefs;

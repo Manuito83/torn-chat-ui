@@ -173,7 +173,7 @@ class ChatInboxViewState extends State<ChatInboxView> {
                 ListTile(
                   leading: const Icon(Icons.visibility_off_rounded),
                   title: const Text('Hide this room'),
-                  subtitle: const Text('Only in Torn PDA, chat settings bring it back'),
+                  subtitle: Text('Only in ${_runtime.platformHost.appName}, chat settings bring it back'),
                   onTap: () => Navigator.pop(context, 'hide'),
                 ),
             ],

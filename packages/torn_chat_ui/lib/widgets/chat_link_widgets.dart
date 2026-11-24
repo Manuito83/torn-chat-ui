@@ -993,6 +993,7 @@ Future<void> showChatPlayerActions(BuildContext context, ChatUser user, {String?
   final dm = ChatRoom.dmId(id);
   final until = chat.prefs.mutedUntilOf(dm);
   final slots = chat.slots;
+  final app = chat.platformHost.appName;
   final picked = await showModalBottomSheet<(String, bool)>(
     context: context,
     showDragHandle: true,
@@ -1090,8 +1091,8 @@ Future<void> showChatPlayerActions(BuildContext context, ChatUser user, {String?
                   title: const Text('Player note'),
                   subtitle: Text(
                     slots.getAppPlayerNote?.call(id)?.trim().isNotEmpty == true
-                        ? 'Edit your note, visible everywhere in Torn PDA'
-                        : 'Add a note, visible everywhere in Torn PDA',
+                        ? 'Edit your note, visible everywhere in $app'
+                        : 'Add a note, visible everywhere in $app',
                   ),
                   onTap: () => Navigator.of(context).pop(('notes', false)),
                 ),
@@ -1131,7 +1132,7 @@ Future<void> showChatPlayerActions(BuildContext context, ChatUser user, {String?
               ListTile(
                 leading: Icon(ignored ? Icons.visibility_rounded : Icons.visibility_off_rounded),
                 title: Text(ignored ? 'Unignore' : 'Ignore'),
-                subtitle: Text(ignored ? 'Show their messages again' : 'Hide their messages, only in Torn PDA'),
+                subtitle: Text(ignored ? 'Show their messages again' : 'Hide their messages, only in $app'),
                 onTap: () => Navigator.of(context).pop(('ignore', false)),
               ),
               if (!me) ...[

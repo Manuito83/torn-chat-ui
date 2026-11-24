@@ -46,7 +46,7 @@ class ChatSettingsPage extends StatelessWidget {
   String? _import(ChatRuntime chat, String text, bool replace) {
     final ChatBackup backup;
     try {
-      backup = ChatBackup.parse(text);
+      backup = ChatBackup.parse(text, app: chat.platformHost.appName);
     } on FormatException catch (e) {
       return e.message;
     }
@@ -69,7 +69,7 @@ class ChatSettingsPage extends StatelessWidget {
         return [
           SwitchListTile(
             title: const Text('In-app chat'),
-            subtitle: const Text('Read and write Torn chat inside Torn PDA'),
+            subtitle: Text('Read and write Torn chat inside ${chat.platformHost.appName}'),
             value: prefs.inAppEnabled,
             onChanged: chat.session.setEnabled,
           ),

@@ -2,6 +2,7 @@ import 'package:material_ui/material_ui.dart';
 import '../models/chat_quick_rows.dart';
 import '../models/chat_template.dart';
 import '../providers/chat_prefs.dart';
+import 'chat_scope.dart';
 
 enum ChatHelpSpot { intro, quick }
 
@@ -59,22 +60,26 @@ List<ChatHelpEntry> chatHelpOf(ChatHelpGroup group, Set<ChatNeed> needs) {
   return [...all.where(fits), ...all.where((e) => !fits(e))];
 }
 
+String _withAppName(String text) =>
+    text.contains('{app}') ? text.replaceAll('{app}', chatRuntime().platformHost.appName) : text;
+
 class ChatHelpEntry {
   const ChatHelpEntry(
     this.group,
     this.icon,
-    this.title,
+    String title,
     String text, {
     this.spots = const {},
     this.scenes = const [],
     this.actions = const {},
     this.withSlots = false,
     this.needs = const {},
-  }) : _text = text;
+  }) : _title = title,
+       _text = text;
 
   final ChatHelpGroup group;
   final IconData icon;
-  final String title;
+  final String _title;
   final String _text;
   final Set<ChatHelpSpot> spots;
   /// Diagram scene names
@@ -88,7 +93,11 @@ class ChatHelpEntry {
   /// Shown first with these phone settings
   final Set<ChatNeed> needs;
 
-  String get text => withSlots ? '$_text:\n${ChatTemplate.slots.map((s) => '${s.tag} - ${s.help}').join('\n')}' : _text;
+  String get title => _withAppName(_title);
+
+  String get text => _withAppName(
+    withSlots ? '$_text:\n${ChatTemplate.slots.map((s) => '${s.tag} - ${s.help}').join('\n')}' : _text,
+  );
 }
 
 ({List<List<ChatHelpEntry>> rows, List<ChatHelpEntry> off, List<ChatHelpEntry> other}) quickGuide({
@@ -329,7 +338,7 @@ const chatHelp = <ChatHelpEntry>[
     Icons.tab_rounded,
     'Share tab or script',
     'Share tab adds the link of an open tab, and Share script one of your scripts. Others see a script link as a '
-        'card they can install in Torn PDA',
+        'card they can install in {app}',
     spots: {ChatHelpSpot.quick},
     actions: {'tab', 'script'},
   ),
@@ -338,13 +347,13 @@ const chatHelp = <ChatHelpEntry>[
     Icons.share_rounded,
     'Share in and out',
     'Long press messages and tap Share to send them to another app, with names and TCT times. On Android, share '
-        'a link or an image to Torn PDA from another app and pick a chat: it waits in the message box, and images '
+        'a link or an image to {app} from another app and pick a chat: it waits in the message box, and images '
         'upload only after you confirm',
   ),
   ChatHelpEntry(
     ChatHelpGroup.writing,
     Icons.forum_outlined,
-    'Share from Torn PDA',
+    'Share from {app}',
     'The chat icon in the top bar of a target or member, Share to chat on a foreign stock or ranked war card, '
         'and a swipe left on a stakeout put a clean text in the message box of the chat you pick. Nothing goes '
         'out until you tap Send',
@@ -437,7 +446,7 @@ const chatHelp = <ChatHelpEntry>[
     ChatHelpGroup.start,
     Icons.sticky_note_2_outlined,
     'Chat notes',
-    'A player\'s menu has two notes. Chat note shows only in the chat, Player note everywhere in Torn PDA',
+    'A player\'s menu has two notes. Chat note shows only in the chat, Player note everywhere in {app}',
   ),
   ChatHelpEntry(
     ChatHelpGroup.alerts,
@@ -451,7 +460,7 @@ const chatHelp = <ChatHelpEntry>[
     ChatHelpGroup.writing,
     Icons.shield_outlined,
     'Safe sending',
-    'Torn PDA asks before sending something that looks like an API key. Turn on Confirm messages to public rooms '
+    '{app} asks before sending something that looks like an API key. Turn on Confirm messages to public rooms '
         'in Chat settings > Writing & actions to be asked before writing in rooms like Global or Trade too',
   ),
   ChatHelpEntry(
@@ -482,7 +491,7 @@ const chatHelp = <ChatHelpEntry>[
     ChatHelpGroup.rooms,
     Icons.keyboard_outlined,
     'Faction room',
-    'Torn PDA reads these lines when typed exactly in the faction chat, also from the web. '
+    '{app} reads these lines when typed exactly in the faction chat, also from the web. '
         '"[PDA] Hitting Name in 30s - at 14:05:19 TCT": the TCT time when the seconds end, 600s at most. '
         '"[PDA] Joining Name" and "[PDA] Not joining Name". '
         '"[PDA] Watching the chain until 14:30 TCT", "[PDA] Done watching the chain" and '
@@ -553,7 +562,7 @@ const chatHelp = <ChatHelpEntry>[
     ChatHelpGroup.start,
     Icons.ads_click_rounded,
     'App icon shortcuts',
-    'Long press the Torn PDA icon to jump to a chat. Pick which ones in Chat settings > Chat button > '
+    'Long press the {app} icon to jump to a chat. Pick which ones in Chat settings > Chat button > '
         'App icon menu',
   ),
   ChatHelpEntry(
@@ -585,7 +594,7 @@ const chatHelp = <ChatHelpEntry>[
     ChatHelpGroup.accessibility,
     Icons.contrast_rounded,
     'Contrast',
-    'Name colors always stay readable on the bubble. In Chat settings > Appearance > Colors, Torn PDA '
+    'Name colors always stay readable on the bubble. In Chat settings > Appearance > Colors, {app} '
         'warns you when some text gets hard to read and offers white or black text',
     needs: {ChatNeed.highContrast},
   ),

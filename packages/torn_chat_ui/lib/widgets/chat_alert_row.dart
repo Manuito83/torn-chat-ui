@@ -1,7 +1,9 @@
 import 'package:material_ui/material_ui.dart';
+import 'chat_scope.dart';
 
-const alertDmPushText =
-    'Direct messages reach you with Torn PDA closed. Other chats alert only while it is open or just left';
+String get alertDmPushText =>
+    'Direct messages reach you with ${chatRuntime().platformHost.appName} closed. '
+    'Other chats alert only while it is open or just left';
 
 class AlertRow extends StatelessWidget {
   final String title;

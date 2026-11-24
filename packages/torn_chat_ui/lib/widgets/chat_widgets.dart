@@ -1238,7 +1238,7 @@ class ChatSessionMessage extends StatelessWidget {
       ChatConnection.twoFactor => (
         Icons.password_rounded,
         'Enter your 2FA code in the browser',
-        'Open the Torn PDA browser, enter the code there and the chat connects by itself',
+        'Open the ${chat.platformHost.appName} browser, enter the code there and the chat connects by itself',
       ),
       ChatConnection.needsBrowser => (
         Icons.password_rounded,

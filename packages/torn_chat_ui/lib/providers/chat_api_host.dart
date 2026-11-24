@@ -12,7 +12,7 @@ abstract class ChatApiHost {
 
   int get playerId;
 
-  /// Null without a user
+  /// Null blocks the chat until a user exists
   int? get factionId => null;
 
   int? get companyId => null;
@@ -23,8 +23,8 @@ abstract class ChatApiHost {
 
   String? get factionName => null;
 
-  /// Null without a user
-  ValueListenable<bool>? get apiKeyValid => null;
+  /// Null blocks the chat until a user exists
+  ValueListenable<bool>? get apiKeyValid => ValueNotifier(true);
 
   Future<String?> fetchOwnFactionEmblem() async => null;
 

@@ -405,7 +405,13 @@ class _ChatFactionMembersSheetState extends State<ChatFactionMembersSheet> {
             child: Row(
               children: [
                 if (_flag(country) case final flag?) ...[
-                  Image.asset(flag, width: 18, height: 18, excludeFromSemantics: true),
+                  Image.asset(
+                    flag,
+                    width: 18,
+                    height: 18,
+                    excludeFromSemantics: true,
+                    errorBuilder: (_, _, _) => const SizedBox(width: 18),
+                  ),
                   const SizedBox(width: 10),
                 ],
                 Expanded(child: Text(country)),
@@ -511,7 +517,13 @@ class _ChatFactionMembersSheetState extends State<ChatFactionMembersSheet> {
                           const SizedBox(width: 2),
                         ],
                         if (flag != null) ...[
-                          Image.asset(flag, width: 14, height: 14, excludeFromSemantics: true),
+                          Image.asset(
+                            flag,
+                            width: 14,
+                            height: 14,
+                            excludeFromSemantics: true,
+                            errorBuilder: (_, _, _) => const SizedBox(width: 14),
+                          ),
                           const SizedBox(width: 5),
                         ],
                         Flexible(

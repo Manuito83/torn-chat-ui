@@ -32,6 +32,7 @@ ChatRuntime chatRuntime() {
   return Get.find<ChatRuntime>();
 }
 
+/// Each app calls this once at startup
 ChatRuntime registerChatRuntime(ChatRuntime chat) {
   if (Get.isRegistered<ChatRuntime>()) Get.delete<ChatRuntime>(force: true);
   Get.put<ChatRuntime>(chat, permanent: true);
@@ -53,6 +54,7 @@ class ChatScope extends InheritedWidget {
   bool updateShouldNotify(ChatScope oldWidget) => chat != oldWidget.chat;
 }
 
+/// Pass it to registerChatRuntime and ChatScope
 class ChatRuntime {
   ChatRuntime({
     ChatPrefsStore? prefsStore,

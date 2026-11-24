@@ -132,7 +132,7 @@ class ChatShareIn {
       chatToast(
         session.compiled
             ? 'The chat is not connected yet, share it again in a moment'
-            : 'Torn PDA can only open Torn links shared from other apps',
+            : '${runtime.platformHost.appName} can only open Torn links shared from other apps',
         seconds: 4,
       );
       return;

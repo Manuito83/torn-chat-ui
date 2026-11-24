@@ -161,17 +161,19 @@ class _ChatTradeInsertState extends State<ChatTradeInsert> {
                     children: [
                       Row(
                         children: [
-                          ClipRRect(
-                            borderRadius: BorderRadius.circular(3),
-                            child: Image.asset(
-                              'images/icons/pda_icon.png',
-                              width: 14,
-                              height: 14,
-                              errorBuilder: (_, _, _) => const SizedBox.shrink(),
+                          if (_runtime.platformHost.appIconAsset case final icon?) ...[
+                            ClipRRect(
+                              borderRadius: BorderRadius.circular(3),
+                              child: Image.asset(
+                                icon,
+                                width: 14,
+                                height: 14,
+                                errorBuilder: (_, _, _) => const SizedBox.shrink(),
+                              ),
                             ),
-                          ),
-                          const SizedBox(width: 5),
-                          Text('Torn PDA', style: head?.copyWith(fontWeight: FontWeight.w700)),
+                            const SizedBox(width: 5),
+                          ],
+                          Text(_runtime.platformHost.appName, style: head?.copyWith(fontWeight: FontWeight.w700)),
                           const SizedBox(width: 8),
                           Expanded(
                             child: Text(

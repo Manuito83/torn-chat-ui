@@ -18,6 +18,11 @@ typedef ChatWebViewConfig = ({
 abstract class ChatPlatformHost {
   const ChatPlatformHost();
 
+  /// Player facing only, never stored or sent
+  String get appName;
+
+  String? get appIconAsset => null;
+
   bool get engineEnabled;
 
   bool get engineActive;

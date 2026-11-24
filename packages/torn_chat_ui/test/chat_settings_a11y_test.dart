@@ -86,4 +86,14 @@ void main() {
     final entries = chatHelpOf(ChatHelpGroup.accessibility, {ChatNeed.largeText});
     expect(entries.first.needs, contains(ChatNeed.largeText));
   });
+
+  test('help entries carry the app name, never the marker', () {
+    final app = chatRuntime().platformHost.appName;
+    final texts = [
+      for (final g in ChatHelpGroup.values)
+        for (final e in chatHelpOf(g, const {})) ...[e.title, e.text],
+    ];
+    expect(texts.where((t) => t.contains('{app}')), isEmpty);
+    expect(texts.where((t) => t.contains(app)), isNotEmpty);
+  });
 }

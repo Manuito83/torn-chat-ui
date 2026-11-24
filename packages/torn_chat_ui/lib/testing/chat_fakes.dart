@@ -217,6 +217,9 @@ class FakeChatPlatformHost extends ChatPlatformHost {
   bool _engineOn = false;
 
   @override
+  String get appName => 'Torn App';
+
+  @override
   bool get engineEnabled => true;
 
   @override
