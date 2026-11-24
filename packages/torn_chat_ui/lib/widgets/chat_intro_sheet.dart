@@ -35,7 +35,11 @@ class ChatHideWebChatTile extends StatelessWidget {
       listenable: changes,
       builder: (context, _) => SwitchListTile(
         title: Text(title),
-        subtitle: const Text('In all tabs. Each tab\'s chat icon can still bring it back'),
+        subtitle: Text(
+          host.webChatPerTab
+              ? 'In all tabs. Each tab\'s chat icon can still bring it back'
+              : 'In all tabs. The chat icon can still bring it back',
+        ),
         contentPadding: contentPadding,
         value: host.webChatHidden ?? false,
         onChanged: host.setWebChatHidden,

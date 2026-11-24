@@ -53,7 +53,7 @@ void main() {
     chatRuntime().prefs
       ..introSeen = true
       ..inAppEnabled = true
-      ..launcher = ChatLauncher.bubble
+      ..chosenLauncher = ChatLauncher.bubble
       ..miniBubbles = true
       ..bubbleSpot = []
       ..windows = []
@@ -123,7 +123,7 @@ void main() {
 
   testWidgets('without bubbles to land in, back closes the window', (tester) async {
     chatRuntime().prefs
-      ..launcher = ChatLauncher.menuBar
+      ..chosenLauncher = ChatLauncher.menuBar
       ..miniBubbles = false;
     await _pumpApp(tester);
     chatRuntime().windows.quickWindows.value = ['global', 'trade'];

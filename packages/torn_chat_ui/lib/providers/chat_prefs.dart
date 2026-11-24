@@ -83,14 +83,18 @@ enum ChatQuickRow {
 }
 
 class ChatPrefs extends ChangeNotifier {
-  ChatPrefs([ChatPrefsStore? store, Set<ChatLauncher>? launchers])
+  ChatPrefs([ChatPrefsStore? store, Set<ChatLauncher> Function()? offered, this.offeredChanges])
     : store = store ?? MemoryChatPrefsStore(),
-      launchers = launchers ?? ChatLauncher.values.toSet();
+      _offered = offered ?? (() => ChatLauncher.values.toSet()) {
+    offeredChanges?.addListener(notifyListeners);
+  }
 
   final ChatPrefsStore store;
+  final Set<ChatLauncher> Function() _offered;
+  final Listenable? offeredChanges;
 
-  /// Chat buttons the app has
-  final Set<ChatLauncher> launchers;
+  /// Chat buttons the app has right now
+  Set<ChatLauncher> get launchers => _offered();
 
   // Mirrored for background isolates
   static const String dmPushKey = chatDmPushKey;
@@ -186,7 +190,12 @@ class ChatPrefs extends ChangeNotifier {
   ChatNotificationTap notificationTap = ChatNotificationTap.window;
   ChatSwipeAction swipeLeft = ChatSwipeAction.message;
   bool ticker = true;
-  ChatLauncher launcher = ChatLauncher.bubble;
+
+  /// Player's pick, even if not offered
+  ChatLauncher chosenLauncher = ChatLauncher.bubble;
+
+  /// Pick in use right now
+  ChatLauncher get launcher => chosenLauncher.among(launchers);
   ChatLauncherTap launcherTap = ChatLauncherTap.full;
   ChatQuickFrom quickFrom = ChatQuickFrom.both;
   bool miniBubbles = true;
@@ -421,8 +430,7 @@ class ChatPrefs extends ChangeNotifier {
     swipeLeft = ChatSwipeAction.of(await store.getNativeChatSwipeLeft());
     ticker = await store.getNativeChatTicker();
     final launcherName = await store.getNativeChatLauncher();
-    launcher =
-        (ChatLauncher.values.where((l) => l.name == launcherName).firstOrNull ?? ChatLauncher.bubble).among(launchers);
+    chosenLauncher = ChatLauncher.values.where((l) => l.name == launcherName).firstOrNull ?? ChatLauncher.bubble;
     final tapName = await store.getNativeChatLauncherTap();
     launcherTap = ChatLauncherTap.values.where((t) => t.name == tapName).firstOrNull ?? ChatLauncherTap.full;
     final quickName = await store.getNativeChatQuickFrom();
@@ -1179,6 +1187,7 @@ class ChatPrefs extends ChangeNotifier {
 
   @override
   void dispose() {
+    offeredChanges?.removeListener(notifyListeners);
     _unmuteTimer?.cancel();
     _thawTimer?.cancel();
     colors.dispose();
@@ -1317,8 +1326,8 @@ class ChatPrefs extends ChangeNotifier {
   }
 
   void setLauncher(ChatLauncher value) {
-    launcher = value.among(launchers);
-    store.setNativeChatLauncher(launcher.name);
+    chosenLauncher = value;
+    store.setNativeChatLauncher(value.name);
     notifyListeners();
   }
 

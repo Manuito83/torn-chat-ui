@@ -522,11 +522,11 @@ void main() {
   });
 
   group('small bubbles', () {
-    setUp(() => chatRuntime().prefs.launcher = ChatLauncher.browser);
+    setUp(() => chatRuntime().prefs.chosenLauncher = ChatLauncher.browser);
 
     tearDown(() {
       chatRuntime().prefs
-        ..launcher = ChatLauncher.bubble
+        ..chosenLauncher = ChatLauncher.bubble
         ..miniBubbles = true;
       chatRuntime().windows.bigWindow.value = null;
     });

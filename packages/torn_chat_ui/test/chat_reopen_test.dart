@@ -62,7 +62,7 @@ void main() {
     chatRuntime().prefs
       ..introSeen = true
       ..inAppEnabled = true
-      ..launcher = ChatLauncher.bubble
+      ..chosenLauncher = ChatLauncher.bubble
       ..launcherTap = ChatLauncherTap.full
       ..miniBubbles = true
       ..reopenChats = true
@@ -192,7 +192,7 @@ void main() {
 
     testWidgets('without small bubbles the window keeps its saved place', (tester) async {
       chatRuntime().prefs
-        ..launcher = ChatLauncher.menuHeader
+        ..chosenLauncher = ChatLauncher.menuHeader
         ..miniBubbles = false;
       _leftOpen(['global'], windows: ['global']);
       await _pumpApp(tester);

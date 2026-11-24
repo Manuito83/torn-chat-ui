@@ -46,6 +46,7 @@ class ChatIconButton extends StatelessWidget {
     final chat = ChatScope.of(context);
     final session = chat.session;
     final prefs = chat.prefs;
+    final perTab = chat.platformHost.webChatPerTab;
     return ListenableBuilder(
       listenable: Listenable.merge([session.remoteEnabled, session.keyValid, chat.controller, prefs]),
       builder: (context, _) {
@@ -70,7 +71,7 @@ class ChatIconButton extends StatelessWidget {
           label: [
             'Chat',
             if (unread > 0) '$unread unread',
-            if (hiddenInTab) 'Torn\'s chat hidden in this tab',
+            if (perTab && hiddenInTab) 'Torn\'s chat hidden in this tab',
           ].join(', '),
           onTap: () => _onTap(context),
           onTapHint: !prefs.inAppEnabled
@@ -81,16 +82,17 @@ class ChatIconButton extends StatelessWidget {
           onLongPress: () => _showChatIconMenu(context, this),
           onLongPressHint: 'open the chat menu',
           customSemanticsActions: {
-            CustomSemanticsAction(
-              label: hiddenInTab ? 'Show Torn\'s chat in this tab' : 'Hide Torn\'s chat in this tab',
-            ): () =>
-                onHideInTab(!hiddenInTab),
+            if (perTab)
+              CustomSemanticsAction(
+                label: hiddenInTab ? 'Show Torn\'s chat in this tab' : 'Hide Torn\'s chat in this tab',
+              ): () =>
+                  onHideInTab(!hiddenInTab),
           },
           child: GestureDetector(
             behavior: HitTestBehavior.opaque,
             excludeFromSemantics: true,
             onTap: () => _onTap(context),
-            onDoubleTap: () => onHideInTab(!hiddenInTab),
+            onDoubleTap: perTab ? () => onHideInTab(!hiddenInTab) : null,
             onLongPress: () => _showChatIconMenu(context, this),
             child: Padding(padding: const EdgeInsets.symmetric(horizontal: 8), child: icon),
           ),
@@ -278,14 +280,15 @@ Future<void> _showChatIconMenu(BuildContext context, ChatIconButton icon) {
               padding: const EdgeInsets.fromLTRB(16, 8, 16, 0),
               child: Text('Torn\'s chat', style: theme.textTheme.titleSmall),
             ),
-            ListTile(
-              leading: Icon(icon.hiddenInTab ? Icons.visibility_rounded : Icons.visibility_off_rounded),
-              title: Text(icon.hiddenInTab ? 'Show chat in this tab' : 'Hide chat in this tab'),
-              onTap: () {
-                Navigator.pop(context);
-                icon.onHideInTab(!icon.hiddenInTab);
-              },
-            ),
+            if (chat.platformHost.webChatPerTab)
+              ListTile(
+                leading: Icon(icon.hiddenInTab ? Icons.visibility_rounded : Icons.visibility_off_rounded),
+                title: Text(icon.hiddenInTab ? 'Show chat in this tab' : 'Hide chat in this tab'),
+                onTap: () {
+                  Navigator.pop(context);
+                  icon.onHideInTab(!icon.hiddenInTab);
+                },
+              ),
             ListTile(
               leading: Icon(icon.hiddenEverywhere ? Icons.layers_rounded : Icons.layers_clear_rounded),
               title: Text(icon.hiddenEverywhere ? 'Show chat in every tab' : 'Hide chat in every tab'),
@@ -323,7 +326,7 @@ class _GestureLegend extends StatelessWidget {
                   ? 'Open the full chat'
                   : 'Open the chat window'),
       ),
-      ('Double tap', 'Hide or show Torn\'s chat in this tab'),
+      if (ChatScope.of(context).platformHost.webChatPerTab) ('Double tap', 'Hide or show Torn\'s chat in this tab'),
       ('Long press', 'Open this menu'),
     ];
     return Padding(

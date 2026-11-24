@@ -79,6 +79,10 @@ String _withAppName(String text) {
   final highlight = host.highlightSettingsPath;
   return text
       .replaceAll('{app}', host.appName)
+      .replaceAll(
+        '{doubleTapHide}',
+        host.webChatPerTab ? 'Double tap it to hide or show Torn\'s own chat in that tab. ' : '',
+      )
       .replaceAll('{login}', host.loginSettingsPath ?? '')
       .replaceAll('{drawerMoves}', drawer == null ? '' : ', and $drawer moves it')
       .replaceAll(
@@ -235,10 +239,9 @@ const chatHelp = <ChatHelpEntry>[
     ChatHelpGroup.start,
     Icons.chat_bubble_outline_rounded,
     'The chat icon in the browser',
-    'Tap it to open the chat, or a small menu when the in-app chat is off. Double tap it to hide or show '
-        'Torn\'s own chat in that tab. Long press it for Window, Full chat, Chat settings and hiding Torn\'s chat '
-        'in every tab. With Browser picked in Chat settings > Chat button, it shows in every tab with your '
-        'unread counts',
+    'Tap it to open the chat, or a small menu when the in-app chat is off. {doubleTapHide}Long press it for '
+        'Window, Full chat, Chat settings and hiding Torn\'s chat in every tab. With Browser picked '
+        'in Chat settings > Chat button, it shows in every tab with your unread counts',
     spots: {ChatHelpSpot.intro},
     scenes: ['chatBrowser'],
     requires: ChatHelpFeature.browser,

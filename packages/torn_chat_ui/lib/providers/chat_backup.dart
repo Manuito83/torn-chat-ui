@@ -201,7 +201,7 @@ class ChatBackup {
       'tickerMax': prefs.tickerMax,
       'tickerLines': prefs.tickerLines,
       'glowMode': prefs.glowMode.name,
-      'launcher': prefs.launcher.name,
+      'launcher': prefs.chosenLauncher.name,
       'launcherTap': prefs.launcherTap.name,
       'quickFrom': prefs.quickFrom.name,
       'noteSort': prefs.noteSort.name,

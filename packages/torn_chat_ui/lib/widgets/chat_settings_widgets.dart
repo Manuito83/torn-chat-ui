@@ -58,7 +58,9 @@ class ChatLauncherPicker extends StatelessWidget {
         ChatLauncher.menuHeader: 'Menu header',
         ChatLauncher.menuBar: 'Menu bar',
       };
-      final offered = ChatScope.of(context).prefs.launchers;
+      final prefs = ChatScope.of(context).prefs;
+      final offered = prefs.launchers;
+      final inUse = prefs.launcher;
       final options = [
         for (final e in labels.entries)
           if (offered.contains(e.key)) (e.key, e.value),
@@ -76,7 +78,7 @@ class ChatLauncherPicker extends StatelessWidget {
                 emptySelectionAllowed: true,
                 style: const ButtonStyle(padding: WidgetStatePropertyAll(EdgeInsets.symmetric(horizontal: 4))),
                 segments: [for (final (value, label) in row) ButtonSegment(value: value, label: Text(label))],
-                selected: {ChatScope.of(context).prefs.launcher}.intersection({for (final (value, _) in row) value}),
+                selected: {inUse}.intersection({for (final (value, _) in row) value}),
                 onSelectionChanged: (v) {
                   if (v.isNotEmpty) ChatScope.read(context).prefs.setLauncher(v.first);
                 },

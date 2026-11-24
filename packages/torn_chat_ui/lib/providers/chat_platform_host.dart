@@ -34,6 +34,9 @@ abstract class ChatPlatformHost {
     if (hasSideMenu) ...[ChatLauncher.menuHeader, ChatLauncher.menuBar],
   };
 
+  /// Fires when launchers change
+  Listenable? get launchersChanges => null;
+
   /// App buttons that fill the message box
   bool get sharesToChat => false;
 
@@ -123,6 +126,9 @@ abstract class ChatPlatformHost {
   bool? get webChatHidden => null;
 
   Future<void> setWebChatHidden(bool hidden) async {}
+
+  /// Hide Torn's chat only in all tabs
+  bool get webChatPerTab => true;
 
   ChatAppTheme themeOf(BuildContext context, {bool listen = true});
 

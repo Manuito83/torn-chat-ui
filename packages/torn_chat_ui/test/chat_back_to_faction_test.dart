@@ -15,7 +15,7 @@ void main() {
     resetTestChat(fakeChatRuntime());
     chatRuntime().prefs
       ..inAppEnabled = true
-      ..launcher = ChatLauncher.browser
+      ..chosenLauncher = ChatLauncher.browser
       ..miniBubbles = false
       ..reopenChats = false
       ..onScreen = []

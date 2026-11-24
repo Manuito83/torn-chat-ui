@@ -16,6 +16,7 @@ import '../models/chat_source.dart';
 import '../models/chat_status.dart';
 import '../providers/chat_api_host.dart';
 import '../providers/chat_platform_host.dart';
+import '../providers/chat_prefs.dart';
 import '../widgets/chat_feature_slots.dart';
 import '../widgets/chat_scope.dart';
 
@@ -217,6 +218,18 @@ class FakeChatPlatformHost extends ChatPlatformHost {
   final ValueNotifier<Rect?> splitDivider = ValueNotifier(null);
   bool _engineOn = false;
 
+  /// Null keeps what the base host offers
+  final ValueNotifier<Set<ChatLauncher>?> offeredLaunchers = ValueNotifier(null);
+
+  @override
+  Set<ChatLauncher> get launchers => offeredLaunchers.value ?? super.launchers;
+
+  @override
+  Listenable? get launchersChanges => offeredLaunchers;
+
+  @override
+  bool webChatPerTab = true;
+
   @override
   String get appName => 'Torn App';
 
@@ -301,7 +314,7 @@ ChatRuntime resetTestChat([ChatRuntime? chat]) {
 ChatRuntime fakeChatRuntime({ChatApiHost? apiHost, ChatPlatformHost? platformHost, ChatFeatureSlots? slots}) =>
     ChatRuntime(
       apiHost: apiHost ?? FakeChatApiHost(),
-      platformHost: platformHost ?? FakeChatPlatformHost(),
+      platformHost: platformHost ?? (FakeChatPlatformHost()..offeredLaunchers.value = ChatLauncher.values.toSet()),
       slots: slots,
       source: FakeChatSource()..available = false,
     );

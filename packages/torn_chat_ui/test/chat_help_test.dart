@@ -175,30 +175,92 @@ void main() {
     }
   });
 
+  test('the browser icon help names hiding in a tab only when the app has it', () {
+    String text(FakeChatPlatformHost host) {
+      resetTestChat(_app(host: host));
+      return chatHelpShown().firstWhere((e) => e.title == 'The chat icon in the browser').text;
+    }
+
+    final perTab = text(_BrowserHost());
+    expect(perTab, contains('Double tap it to hide or show Torn\'s own chat in that tab. Long press it for Window'));
+    expect(perTab, contains('hiding Torn\'s chat in every tab. With Browser picked'));
+
+    final global = text(_BrowserHost()..webChatPerTab = false);
+    expect(global, isNot(contains('Double tap')));
+    expect(global, contains('menu when the in-app chat is off. Long press it for Window'));
+  });
+
   group('a saved launcher the app lacks', () {
-    test('falls back to the bubble on start and keeps what is offered', () async {
+    test('uses the bubble while the pick stays saved', () async {
       final store = MemoryChatPrefsStore();
       await store.setNativeChatLauncher('menuBar');
-      final noMenu = ChatPrefs(store, FakeChatPlatformHost().launchers);
+      final noMenu = ChatPrefs(store, () => FakeChatPlatformHost().launchers);
       addTearDown(noMenu.dispose);
       await noMenu.load();
       expect(noMenu.launcher, ChatLauncher.bubble);
+      expect(noMenu.chosenLauncher, ChatLauncher.menuBar);
 
-      final withMenu = ChatPrefs(store, _MenuHost().launchers);
+      final withMenu = ChatPrefs(store, () => _MenuHost().launchers);
       addTearDown(withMenu.dispose);
       await withMenu.load();
       expect(withMenu.launcher, ChatLauncher.menuBar);
     });
 
-    test('is replaced when picked, and stored as the bubble', () async {
+    test('is saved as picked even when not offered', () async {
       final store = MemoryChatPrefsStore();
-      final prefs = ChatPrefs(store, _BrowserHost(menu: false).launchers);
+      final prefs = ChatPrefs(store, () => _BrowserHost(menu: false).launchers);
       addTearDown(prefs.dispose);
       prefs.setLauncher(ChatLauncher.menuHeader);
       expect(prefs.launcher, ChatLauncher.bubble);
-      expect(await store.getNativeChatLauncher(), 'bubble');
-      prefs.setLauncher(ChatLauncher.browser);
+      expect(prefs.chosenLauncher, ChatLauncher.menuHeader);
+      expect(await store.getNativeChatLauncher(), 'menuHeader');
+    });
+
+    test('a restored backup keeps its pick and exports it back', () {
+      final prefs = ChatPrefs(MemoryChatPrefsStore(), () => FakeChatPlatformHost().launchers);
+      addTearDown(prefs.dispose);
+      final backup = ChatBackup.parse('{"version":1,"prefs":{"launcher":"browser"}}');
+      prefs.applyBackup(backup, replace: true);
+      expect(prefs.launcher, ChatLauncher.bubble);
+      expect(prefs.chosenLauncher, ChatLauncher.browser);
+      expect(ChatBackup.parse(ChatBackup.export(prefs, DateTime(2026))).launcher, ChatLauncher.browser);
+    });
+  });
+
+  group('launchers that change while the app runs', () {
+    test('the pick is used again when the app offers it, and listeners hear it', () {
+      final host = FakeChatPlatformHost();
+      final prefs = ChatPrefs(MemoryChatPrefsStore(), () => host.launchers, host.launchersChanges)
+        ..chosenLauncher = ChatLauncher.browser;
+      addTearDown(prefs.dispose);
+      var heard = 0;
+      prefs.addListener(() => heard++);
+      expect(prefs.launcher, ChatLauncher.bubble);
+
+      host.offeredLaunchers.value = {ChatLauncher.bubble, ChatLauncher.browser};
       expect(prefs.launcher, ChatLauncher.browser);
+      expect(heard, 1);
+
+      host.offeredLaunchers.value = {ChatLauncher.bubble};
+      expect(prefs.launcher, ChatLauncher.bubble);
+      expect(prefs.chosenLauncher, ChatLauncher.browser);
+      expect(heard, 2);
+    });
+
+    testWidgets('the picker follows what is offered now and marks the one in use', (tester) async {
+      final host = FakeChatPlatformHost()..offeredLaunchers.value = {ChatLauncher.bubble, ChatLauncher.browser};
+      resetTestChat(_app(host: host));
+      chatRuntime().prefs.setLauncher(ChatLauncher.browser);
+      await tester.pumpWidget(const MaterialApp(home: Scaffold(body: ChatLauncherPicker())));
+      expect(find.text('Browser'), findsOneWidget);
+      SegmentedButton<ChatLauncher> picker() => tester.widget(find.byType(SegmentedButton<ChatLauncher>));
+      expect(picker().selected, {ChatLauncher.browser});
+
+      host.offeredLaunchers.value = {ChatLauncher.bubble};
+      await tester.pump();
+      expect(find.text('Browser'), findsNothing);
+      expect(picker().selected, {ChatLauncher.bubble});
+      expect(chatRuntime().prefs.chosenLauncher, ChatLauncher.browser);
     });
   });
 

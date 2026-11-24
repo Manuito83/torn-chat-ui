@@ -58,7 +58,7 @@ void main() {
     chatRuntime().prefs
       ..introSeen = true
       ..inAppEnabled = true
-      ..launcher = ChatLauncher.bubble
+      ..chosenLauncher = ChatLauncher.bubble
       ..launcherTap = ChatLauncherTap.full
       ..ticker = true
       ..bubbleSpot = []
@@ -432,7 +432,7 @@ void main() {
     });
 
     testWidgets('minimized, it waits as a bubble and comes back', (tester) async {
-      chatRuntime().prefs.launcher = ChatLauncher.browser;
+      chatRuntime().prefs.chosenLauncher = ChatLauncher.browser;
       await _pumpApp(tester);
       chatRuntime().windows.openBigWindow();
       chatRuntime().windows.setBigWindowRoom('global');
@@ -613,6 +613,34 @@ void main() {
       expect(_bigWindowView, findsNothing);
       expect(find.text('Chat paused'), findsOneWidget);
     });
+
+    for (final perTab in [true, false]) {
+      testWidgets('the menu ${perTab ? 'offers' : 'leaves out'} hiding in this tab', (tester) async {
+        _host.webChatPerTab = perTab;
+        await _pumpApp(
+          tester,
+          home: Scaffold(
+            appBar: AppBar(
+              actions: [
+                ChatIconButton(
+                  color: Colors.white,
+                  hiddenInTab: false,
+                  hiddenEverywhere: false,
+                  onHideInTab: (_) {},
+                  onHideEverywhere: (_) {},
+                ),
+              ],
+            ),
+          ),
+        );
+        await tester.longPress(find.byType(ChatIconButton));
+        await _settle(tester);
+        final shown = perTab ? findsOneWidget : findsNothing;
+        expect(find.text('Hide chat in this tab'), shown);
+        expect(find.text('Double tap'), shown);
+        expect(find.text('Hide chat in every tab'), findsOneWidget);
+      });
+    }
 
     testWidgets('the long press menu opens the window, the page and the settings', (tester) async {
       await _pumpApp(tester, home: icon);
