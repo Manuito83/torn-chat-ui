@@ -1,6 +1,7 @@
 import 'dart:async';
 
 import 'package:flutter/foundation.dart';
+import 'package:torn_chat_core/app_lifecycle.dart';
 
 import '../models/chat_kept_room.dart';
 import '../models/chat_models.dart';
@@ -250,8 +251,20 @@ class ChatPlayerRooms extends ChangeNotifier {
   Future<ChatRoomResult<ChatRoomPage<ChatRoomMember>>> members(String roomId, {int offset = 0}) =>
       _answer(_calls.members(roomId, offset: offset));
 
-  Stream<void> memberChanges(String roomId) =>
-      _source.events.where((e) => e is ChatMessageEvent && e.roomLine && e.message.roomId == roomId);
+  Stream<ChatMessage> memberChanges(String roomId) => _source.events
+      .where((e) => e is ChatMessageEvent && e.roomLine && e.message.roomId == roomId)
+      .map((e) => (e as ChatMessageEvent).message);
+
+  Stream<void> get presenceChanges => _source.events.where((e) => e is ChatPresenceEvent);
+
+  static const int _presenceMax = 250;
+
+  void askPresence(List<int> userIds) {
+    if (appInBackground()) return;
+    for (var i = 0; i < userIds.length; i += _presenceMax) {
+      unawaited(_source.online(userIds.skip(i).take(_presenceMax).toList()));
+    }
+  }
 
   List<ChatMemberAction> actionsOn(String roomId, ChatRoomMember member) {
     final room = _chat.rooms.where((r) => r.id == roomId).firstOrNull;

@@ -24,6 +24,7 @@ class ChatRoomError {
   static const String unreachable = 'UNREACHABLE';
   static const String unavailable = 'UNAVAILABLE';
   static const String busy = 'BUSY';
+  static const String notPending = 'NOT_PENDING';
 
   bool get needsConfirm => code == 'CONFIRM_REQUIRED' && confirm != null;
 
@@ -54,6 +55,7 @@ const Map<String, String> _errorTexts = {
   ChatRoomError.unreachable: 'Could not reach the chat',
   ChatRoomError.unavailable: 'Chat rooms are not available here',
   ChatRoomError.busy: 'Still working on this room',
+  ChatRoomError.notPending: 'This invitation is no longer pending',
 };
 
 /// Torn's own message wins when it sends one

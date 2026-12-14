@@ -170,6 +170,8 @@ extension ChatPrefsKeys on ChatPrefsStore {
   Future<void> setNativeChatFriendsSort(String value) => setString('pda_nativeChatFriendsSort', value);
   Future<String> getNativeChatRosterSort() => getString('pda_nativeChatRosterSort', 'status');
   Future<void> setNativeChatRosterSort(String value) => setString('pda_nativeChatRosterSort', value);
+  Future<String> getNativeChatRoomMembersSort() => getString('pda_nativeChatRoomMembersSort', '');
+  Future<void> setNativeChatRoomMembersSort(String value) => setString('pda_nativeChatRoomMembersSort', value);
   Future<bool> getNativeChatRosterReversed() => getBool('pda_nativeChatRosterReversed', false);
   Future<void> setNativeChatRosterReversed(bool value) => setBool('pda_nativeChatRosterReversed', value);
   Future<List<String>> getNativeChatRosterFilters() => getStringList('pda_nativeChatRosterFilters', <String>[]);

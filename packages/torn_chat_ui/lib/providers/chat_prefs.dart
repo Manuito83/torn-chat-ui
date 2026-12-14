@@ -17,6 +17,7 @@ import '../models/chat_profile_icon.dart';
 import '../models/chat_quick_rows.dart';
 import '../models/chat_reminder.dart';
 import '../models/chat_room_look.dart';
+import '../models/chat_room_roster.dart';
 import '../models/chat_rooms.dart';
 import '../models/chat_saved.dart';
 import '../models/chat_tone.dart';
@@ -271,6 +272,7 @@ class ChatPrefs extends ChangeNotifier {
   String rosterSort = 'status';
   bool rosterReversed = false;
   Map<String, String> rosterFilters = {};
+  ChatMemberSort roomMembersSort = ChatMemberSort.rank;
 
   /// Only in chat, by player id
   Map<int, String> playerNotes = {};
@@ -522,6 +524,8 @@ class ChatPrefs extends ChangeNotifier {
     friendsTab = await store.getNativeChatFriendsTab();
     friendsSort = await store.getNativeChatFriendsSort();
     rosterSort = await store.getNativeChatRosterSort();
+    roomMembersSort =
+        ChatMemberSort.values.asNameMap()[await store.getNativeChatRoomMembersSort()] ?? ChatMemberSort.rank;
     rosterReversed = await store.getNativeChatRosterReversed();
     rosterFilters = {
       for (final pair in await store.getNativeChatRosterFilters())
@@ -1706,6 +1710,11 @@ class ChatPrefs extends ChangeNotifier {
   void setFriendsSort(String value) {
     friendsSort = value;
     store.setNativeChatFriendsSort(value);
+  }
+
+  void setRoomMembersSort(ChatMemberSort value) {
+    roomMembersSort = value;
+    store.setNativeChatRoomMembersSort(value.name);
   }
 
   void setRosterSort(String value) {

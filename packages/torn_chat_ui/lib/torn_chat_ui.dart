@@ -33,6 +33,7 @@ export 'models/chat_quick_rows.dart';
 export 'models/chat_quote.dart';
 export 'models/chat_reminder.dart';
 export 'models/chat_retal.dart';
+export 'models/chat_room_roster.dart';
 export 'models/chat_rooms.dart';
 export 'models/chat_saved.dart';
 export 'models/chat_send_check.dart';

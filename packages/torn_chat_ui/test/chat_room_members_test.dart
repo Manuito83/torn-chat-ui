@@ -26,7 +26,7 @@ class _Calls extends ChatRoomCalls {
   @override
   Future<ChatRoomResult<ChatRoomPage<ChatRoomMember>>> members(String roomId, {int offset = 0}) async {
     asked.add('members $offset');
-    final error = refuse['members'];
+    final error = refuse['members'] ?? refuse['members $offset'];
     final page = inRoom.skip(offset).take(pageSize).toList();
     final total = inRoom.length;
     await gate?.future;
@@ -41,7 +41,11 @@ class _Calls extends ChatRoomCalls {
   }
 
   @override
-  Future<ChatRoomResult<void>> kick(String roomId, int userId) async => _done('kick $userId');
+  Future<ChatRoomResult<void>> kick(String roomId, int userId) async {
+    final result = _done('kick $userId');
+    if (result.ok) inRoom = [...inRoom.where((m) => m.user.id != userId)];
+    return result;
+  }
 
   @override
   Future<ChatRoomResult<void>> promote(String roomId, int userId) async => _done('promote $userId');
@@ -78,7 +82,7 @@ void main() {
     await pumpEventQueue();
   }
 
-  void announce(String roomId) => source.emit(
+  void announce(String roomId, {bool joined = false}) => source.emit(
     ChatMessageEvent(
       ChatMessage(
         id: 'line',
@@ -87,6 +91,7 @@ void main() {
         content: 'P9 joined the room',
         createdAt: DateTime(2026),
         isSystem: true,
+        isJoinOrLeave: joined,
       ),
       roomLine: true,
     ),
@@ -108,17 +113,19 @@ void main() {
   });
 
   test('someone joining between pages is not repeated', () async {
-    await open(30);
+    final gate = calls.gate = Completer<void>();
+    load(30);
+    await pumpEventQueue();
     calls.inRoom.insert(0, member(99));
-    await list.loadMore();
+    gate.complete();
+    await pumpEventQueue();
     expect(shown(), [for (var id = 1; id <= 30; id++) id]);
     expect(list.hasMore, isFalse);
   });
 
   test('a failed page keeps the list and can be asked again', () async {
+    calls.refuse['members 20'] = ChatRoomError.local(ChatRoomError.timeout);
     await open(30);
-    calls.refuse['members'] = ChatRoomError.local(ChatRoomError.timeout);
-    await list.loadMore();
     expect(list.members, hasLength(20));
     expect(list.error?.code, ChatRoomError.timeout);
     calls.refuse.clear();
@@ -142,7 +149,6 @@ void main() {
     calls.refuse['kick 3'] = const ChatRoomError('FORBIDDEN', 'You cannot remove this member');
     expect(await list.remove(list.members[1]), isNull);
     expect(list.total, 2);
-    calls.inRoom.removeAt(1);
     expect((await list.remove(list.members[1]))?.message, 'You cannot remove this member');
     await pumpEventQueue();
     expect(shown(), [1, 3]);
@@ -198,7 +204,6 @@ void main() {
   testWidgets('changes in this room reload once, keeping what is shown', (tester) async {
     load(30);
     await tester.pump();
-    await list.loadMore();
     calls.inRoom.removeLast();
     final before = calls.pagesAsked;
     announce('other');
@@ -214,13 +219,101 @@ void main() {
   testWidgets('a long list only says it changed', (tester) async {
     load(90);
     await tester.pump();
-    while (list.hasMore) {
-      await list.loadMore();
-    }
+    expect(list.members, hasLength(90));
     final before = calls.pagesAsked;
     announce('mine');
     await tester.pump(const Duration(seconds: 4));
     expect(calls.pagesAsked, before);
     expect(list.outdated, isTrue);
+  });
+
+  test('a failed reload keeps the whole list', () async {
+    await open(50);
+    calls.refuse['members 20'] = ChatRoomError.local(ChatRoomError.timeout);
+    expect((await list.reload())?.code, ChatRoomError.timeout);
+    expect(list.members, hasLength(50));
+    expect(list.hasMore, isFalse);
+    expect(list.outdated, isTrue);
+  });
+
+  ChatRoomMember invited(int id) => ChatRoomMember(
+    user: ChatUser(id: id, name: 'P$id'),
+    invited: true,
+  );
+
+  test('cancelling many skips whoever got in meanwhile', () async {
+    await open(1);
+    calls.inRoom.addAll([invited(2), invited(3), invited(4)]);
+    await list.reload();
+    calls.inRoom[2] = member(3);
+    final result = await list.cancelInvites({2, 3, 4});
+    expect(result, (done: 2, error: null));
+    expect(calls.asked.where((a) => a.startsWith('kick')), ['kick 2', 'kick 4']);
+    expect(shown(), [1, 3]);
+    expect(list.cancelling, isNull);
+  });
+
+  test('cancelling many leaves who joins halfway', () async {
+    await open(1);
+    calls.inRoom.addAll([invited(2), invited(3)]);
+    await list.reload();
+    final running = list.cancelInvites({2, 3});
+    await pumpEventQueue();
+    calls.inRoom[1] = member(3);
+    announce('mine', joined: true);
+    expect((await running).done, 1);
+    expect(calls.asked, isNot(contains('kick 3')));
+  });
+
+  test('cancelling many stops when Torn asks to slow down', () async {
+    await open(1);
+    calls.inRoom.addAll([invited(2), invited(3), invited(4)]);
+    await list.reload();
+    calls.refuse['kick 3'] = ChatRoomError.local('RATE_LIMITED');
+    final result = await list.cancelInvites({2, 3, 4});
+    expect(result.done, 1);
+    expect(result.error?.code, 'RATE_LIMITED');
+    expect(calls.asked, isNot(contains('kick 4')));
+  });
+
+  test('an invitation already accepted is not kicked', () async {
+    await open(1);
+    calls.inRoom.add(invited(2));
+    await list.reload();
+    calls.inRoom[1] = member(2);
+    announce('mine');
+    expect((await list.remove(invited(2)))?.code, ChatRoomError.notPending);
+    expect(calls.asked, isNot(contains('kick 2')));
+  });
+
+  test('a refused invitation does not reload in the middle', () async {
+    await open(1);
+    calls.inRoom.addAll([invited(2), invited(3), invited(4)]);
+    await list.reload();
+    calls.refuse['kick 2'] = const ChatRoomError('FORBIDDEN', 'You cannot do this');
+    final before = calls.pagesAsked;
+    expect((await list.cancelInvites({2, 3, 4})).done, 2);
+    await pumpEventQueue();
+    expect(calls.pagesAsked - before, 2);
+    expect(shown(), [1, 2]);
+  });
+
+  test('an invitation is checked again while the list reloads', () async {
+    await open(1);
+    calls.inRoom.add(invited(2));
+    await list.reload();
+    calls.inRoom = [member(1), member(2)];
+    unawaited(list.reload());
+    expect((await list.remove(invited(2)))?.code, ChatRoomError.notPending);
+    expect(calls.asked, isNot(contains('kick 2')));
+  });
+
+  test('two invitations cancelled in a row both go', () async {
+    await open(1);
+    calls.inRoom.addAll([invited(2), invited(3)]);
+    await list.reload();
+    announce('mine');
+    expect(await Future.wait([list.remove(invited(2)), list.remove(invited(3))]), [null, null]);
+    expect(shown(), [1]);
   });
 }
