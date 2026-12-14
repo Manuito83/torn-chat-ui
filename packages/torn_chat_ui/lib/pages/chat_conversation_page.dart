@@ -269,10 +269,7 @@ class _ChatConversationPageState extends State<ChatConversationPage> {
     for (var page = 0; page < _maxJumpPages && at != null && !shown() && _chat.hasOlder(roomId); page++) {
       final oldest = _chat.messagesFor(roomId).firstOrNull?.createdAt;
       if (oldest == null || oldest.isBefore(at)) break;
-      await _chat.loadOlder(roomId);
-      for (var i = 0; i < 40 && mounted && _chat.messagesFor(roomId).firstOrNull?.createdAt == oldest; i++) {
-        await Future.delayed(const Duration(milliseconds: 50));
-      }
+      await _chat.waitForOlder(roomId);
       if (!mounted) return;
     }
     if (!mounted) return;
@@ -944,10 +941,14 @@ class _ChatConversationPageState extends State<ChatConversationPage> {
     _arrivals.update(roomId, cached);
     final all = _listed();
     if (all.isEmpty) {
-      return const ChatStateMessage(
+      final joins = cached.any((m) => m.isJoinOrLeave);
+      return ChatStateMessage(
         icon: Icons.forum_outlined,
-        title: 'No messages yet',
+        title: joins ? 'Only joins and leaves so far' : 'No messages yet',
         subtitle: 'New messages show up here',
+        action: joins && chat.hasOlder(roomId)
+            ? TextButton(onPressed: () => chat.loadOlder(roomId), child: const Text('Load older'))
+            : null,
       );
     }
 

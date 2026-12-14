@@ -99,6 +99,8 @@ class ChatInboxSnapshot {
     'text': text,
     'at': m.createdAt.millisecondsSinceEpoch,
     'system': m.isSystem,
+    if (m.isJoinOrLeave) 'joins': true,
+    if (m.people.isNotEmpty) 'people': [for (final p in m.people) {'id': p.id, 'name': p.name}],
   };
 
   static ChatMessage? messageFromJson(String roomId, dynamic json) {
@@ -115,6 +117,12 @@ class ChatInboxSnapshot {
       content: '${json['text']}',
       createdAt: DateTime.fromMillisecondsSinceEpoch(json['at'] as int),
       isSystem: json['system'] == true,
+      isJoinOrLeave: json['joins'] == true,
+      people: [
+        if (json['people'] case final List people)
+          for (final p in people)
+            if (p case {'id': final int id, 'name': final String name}) ChatUser(id: id, name: name),
+      ],
     );
   }
 }

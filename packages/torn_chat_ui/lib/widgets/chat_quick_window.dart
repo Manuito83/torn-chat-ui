@@ -405,7 +405,9 @@ class _ChatQuickWindowState extends State<ChatQuickWindow> {
     _arrivals.update(room.id, all);
     final shown = all.sublist(math.max(0, all.length - _shown));
     if (shown.isEmpty) {
-      return Center(child: Text('No messages yet', style: Theme.of(context).textTheme.bodySmall));
+      final joins = chat.messagesFor(room.id).any((m) => m.isJoinOrLeave);
+      final text = joins ? 'Only joins and leaves so far' : 'No messages yet';
+      return Center(child: Text(text, style: Theme.of(context).textTheme.bodySmall));
     }
     String rowKey(int i) {
       final key = ChatArrivalTracker.keyOf(shown[i]);

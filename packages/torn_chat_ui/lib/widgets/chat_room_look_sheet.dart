@@ -5,6 +5,7 @@ import '../models/chat_person.dart';
 import '../models/chat_room_look.dart';
 import '../models/chat_rooms.dart';
 import '../providers/chat_image_upload.dart';
+import '../providers/chat_prefs.dart';
 import 'chat_person_widgets.dart';
 import 'chat_player_room_widgets.dart';
 import 'chat_room_icon_picker.dart';
@@ -115,6 +116,31 @@ class _RoomLookSheetState extends State<_RoomLookSheet> {
                   selected: chatHexColor(look.color),
                   onPick: (c) => _save(look.copyWith(color: () => chatColorHex(c))),
                 ),
+                if (room.type == ChatRoomType.custom) ...[
+                  Padding(
+                    padding: const EdgeInsets.fromLTRB(16, 16, 16, 4),
+                    child: Text('Where it goes', style: theme.textTheme.titleSmall),
+                  ),
+                  Padding(
+                    padding: const EdgeInsets.symmetric(horizontal: 16),
+                    child: Wrap(
+                      spacing: 8,
+                      children: [
+                        for (final (place, label) in const [
+                          (null, 'Same as other rooms'),
+                          (ChatGlobalsPlacement.top, 'On top'),
+                          (ChatGlobalsPlacement.mixed, 'By activity'),
+                          (ChatGlobalsPlacement.tab, 'Social tab'),
+                        ])
+                          ChoiceChip(
+                            label: Text(label),
+                            selected: widget.runtime.prefs.roomPlacement[room.id] == place,
+                            onSelected: (_) => widget.runtime.prefs.setRoomPlacement(room.id, place),
+                          ),
+                      ],
+                    ),
+                  ),
+                ],
               ],
             ),
           ),

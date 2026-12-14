@@ -38,6 +38,10 @@ class ChatMessage {
   /// Only this device, never sent or stored
   final bool isLocal;
 
+  /// Named in a room line, in order
+  final List<ChatUser> people;
+  final bool isJoinOrLeave;
+
   const ChatMessage({
     required this.id,
     this.reqId,
@@ -48,6 +52,8 @@ class ChatMessage {
     this.isSystem = false,
     this.state = ChatMessageState.sent,
     this.isLocal = false,
+    this.people = const [],
+    this.isJoinOrLeave = false,
   });
 
   ChatMessage withContent(String value) => _copy(content: value, state: state);
@@ -64,6 +70,8 @@ class ChatMessage {
     isSystem: isSystem,
     state: state,
     isLocal: isLocal,
+    people: people,
+    isJoinOrLeave: isJoinOrLeave,
   );
 }
 

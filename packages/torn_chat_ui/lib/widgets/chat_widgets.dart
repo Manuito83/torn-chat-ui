@@ -34,6 +34,7 @@ import 'chat_loading_phrases.dart';
 import 'chat_motion.dart';
 import 'chat_price_check_widgets.dart';
 import 'chat_room_icon.dart';
+import 'chat_room_log.dart';
 import 'chat_scope.dart';
 import 'chat_toast.dart';
 import 'chat_wiki_widgets.dart';
@@ -196,8 +197,10 @@ class ChatMessageBubble extends StatelessWidget {
             decoration: BoxDecoration(color: scheme.surfaceContainer, borderRadius: BorderRadius.circular(12)),
             child:
                 (message.isLocal ? chat.slots.localBannerBuilder?.call(context, message) : null) ??
-                Text(
-                  message.content,
+                ChatRoomLineText(
+                  message: message,
+                  time: message.isLocal ? null : clock.clock(message.createdAt),
+                  tappable: selected == null,
                   textAlign: TextAlign.center,
                   style: theme.textTheme.bodySmall?.copyWith(
                     color: scheme.onSurfaceVariant,

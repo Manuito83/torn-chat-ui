@@ -72,11 +72,11 @@ class ChatInboxViewState extends State<ChatInboxView> {
             .toList();
         List<ChatRoom> placed(ChatGlobalsPlacement where) => [
           for (final id in prefs.bubbleOptions)
-            ...visible.where((r) => ChatRooms.iconKey(r) == id && prefs.placementOf(id) == where),
+            ...visible.where((r) => ChatRooms.iconKey(r) == id && prefs.placementOfRoom(r) == where),
         ];
         final top = placed(ChatGlobalsPlacement.top);
         final social = placed(ChatGlobalsPlacement.tab);
-        final tabs = status == null && prefs.usesSocialTab;
+        final tabs = status == null && (prefs.usesSocialTab || social.isNotEmpty);
         final main = [...top, ..._pinnedFirst(visible.where((r) => !top.contains(r) && !social.contains(r)))];
         final body = Column(
           children: [

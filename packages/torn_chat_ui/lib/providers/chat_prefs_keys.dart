@@ -178,6 +178,9 @@ extension ChatPrefsKeys on ChatPrefsStore {
   Future<void> setNativeChatPlayerNotes(String value) => setString('pda_nativeChatPlayerNotes', value);
   Future<String> getNativeChatRoomLooks() => getString('pda_nativeChatRoomLooks', '{}');
   Future<void> setNativeChatRoomLooks(String value) => setString('pda_nativeChatRoomLooks', value);
+  Future<bool> getNativeChatShowJoins() => getBool('pda_nativeChatShowJoins', true);
+  Future<void> setNativeChatShowJoins(bool value) => setBool('pda_nativeChatShowJoins', value);
+
   Future<bool> getNativeChatKeepDeletedRooms() => getBool('pda_nativeChatKeepDeletedRooms', true);
   Future<void> setNativeChatKeepDeletedRooms(bool value) => setBool('pda_nativeChatKeepDeletedRooms', value);
   Future<String> getNativeChatPeople() => getString('pda_nativeChatPeople', '{}');

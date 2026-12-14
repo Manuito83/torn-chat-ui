@@ -280,6 +280,7 @@ class ChatPrefs extends ChangeNotifier {
   Map<int, ChatPersonStyle> people = {};
   Map<String, ChatRoomLook> roomLooks = {};
   bool keepDeletedRooms = true;
+  bool showJoins = true;
   Map<String, String> drafts = {};
 
   /// Newest first
@@ -639,6 +640,7 @@ class ChatPrefs extends ChangeNotifier {
       roomLooks = {};
     }
     keepDeletedRooms = await store.getNativeChatKeepDeletedRooms();
+    showJoins = await store.getNativeChatShowJoins();
     statusPieces = (await store.getNativeChatStatusPieces()).toSet();
     introSeen = await store.getNativeChatIntroSeen();
     try {
@@ -1147,9 +1149,13 @@ class ChatPrefs extends ChangeNotifier {
 
   bool get usesSocialTab => [...globalRooms, ...placedRooms].any((r) => placementOf(r) == ChatGlobalsPlacement.tab);
 
-  void setRoomPlacement(String roomId, ChatGlobalsPlacement value) {
-    if (globalRooms.contains(roomId)) return setGlobalsPlacement(value);
-    roomPlacement[roomId] = value;
+  /// Shared choice unless the room moved
+  ChatGlobalsPlacement placementOfRoom(ChatRoom room) => roomPlacement[room.id] ?? placementOf(ChatRooms.iconKey(room));
+
+  /// Null follows the shared choice
+  void setRoomPlacement(String roomId, ChatGlobalsPlacement? value) {
+    if (value != null && globalRooms.contains(roomId)) return setGlobalsPlacement(value);
+    value == null ? roomPlacement.remove(roomId) : roomPlacement[roomId] = value;
     store.setNativeChatRoomPlacement([for (final e in roomPlacement.entries) '${e.key}|${e.value.name}']);
     notifyListeners();
   }
@@ -1762,6 +1768,12 @@ class ChatPrefs extends ChangeNotifier {
     notifyListeners();
   }
 
+  void setShowJoins(bool value) {
+    showJoins = value;
+    store.setNativeChatShowJoins(value);
+    notifyListeners();
+  }
+
   String draftFor(String roomId) => drafts[roomId] ?? '';
 
   void setDraft(String roomId, String text) {
@@ -1871,6 +1883,7 @@ class ChatPrefs extends ChangeNotifier {
     'dmPush': (dmPush, setDmPush),
     'mutedUnread': (mutedUnread, setMutedUnread),
     'keepDeletedRooms': (keepDeletedRooms, setKeepDeletedRooms),
+    'showJoins': (showJoins, setShowJoins),
     'quietHours': (quietHours, setQuietHours),
     'factionChain': (factionChain, setFactionChain),
     'factionWar': (factionWar, setFactionWar),

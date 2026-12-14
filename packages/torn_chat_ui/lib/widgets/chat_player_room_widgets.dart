@@ -7,6 +7,7 @@ import '../providers/chat_player_rooms.dart';
 import 'chat_kept_room_widgets.dart';
 import 'chat_room_form_sheet.dart';
 import 'chat_room_invite.dart';
+import 'chat_room_log.dart';
 import 'chat_room_members_sheet.dart';
 import 'chat_scope.dart';
 import 'chat_toast.dart';
@@ -159,6 +160,7 @@ List<PopupMenuEntry<VoidCallback>> chatPlayerRoomMenu(BuildContext context, Chat
   return [
     item('Room info', () => showChatRoomInfo(context, room)),
     if (room.can.contains('view_members')) item('Members', () => showChatRoomMembers(context, room)),
+    item('Room log', () => showChatRoomLog(context, room)),
     if (room.can.contains('edit')) item('Room settings', () => showChatRoomForm(context, room: room)),
     if (room.can.contains('invite')) item('Invite player', () => showChatRoomInvite(context, room)),
     if (room.can.contains('leave')) item('Leave room', () => thenGone(leaveChatRoom(context, room))),

@@ -339,21 +339,29 @@ class ChatController extends ChangeNotifier {
     }
   }
 
-  final Map<String, ({List<ChatMessage> all, bool faction, int minute, List<ChatMessage> shown})> _visible = {};
+  final Map<String, ({List<ChatMessage> all, bool faction, bool joins, int minute, List<ChatMessage> shown})>
+  _visible = {};
 
   List<ChatMessage> visibleMessagesFor(String roomId) {
     final all = messagesFor(roomId);
     final faction = _prefs.isFactionRoom(roomId);
+    final joins = _prefs.showJoins;
     final now = DateTime.now();
     // Watch folding moves with the clock
     final minute = now.millisecondsSinceEpoch ~/ 60000;
     final cached = _visible[roomId];
-    if (cached != null && identical(cached.all, all) && cached.faction == faction && cached.minute == minute) {
+    if (cached != null &&
+        identical(cached.all, all) &&
+        cached.faction == faction &&
+        cached.joins == joins &&
+        cached.minute == minute) {
       return cached.shown;
     }
     final folded = faction ? {...chatJoinsFolded(all), ...chatWatchFolded(all, now)} : const <String>{};
-    final shown = all.where((m) => m.isSystem || (!isHidden(m.sender) && !folded.contains(m.id))).toList();
-    _visible[roomId] = (all: all, faction: faction, minute: minute, shown: shown);
+    final shown = all
+        .where((m) => m.isSystem ? joins || !m.isJoinOrLeave : !isHidden(m.sender) && !folded.contains(m.id))
+        .toList();
+    _visible[roomId] = (all: all, faction: faction, joins: joins, minute: minute, shown: shown);
     return shown;
   }
 
@@ -452,6 +460,7 @@ class ChatController extends ChangeNotifier {
 
   ChatMessage? lastMessageIn(String roomId) {
     final last = _last[roomId];
+    if (last != null && last.isJoinOrLeave && !_prefs.showJoins) return visibleMessagesFor(roomId).lastOrNull;
     if (last == null || last.isSystem || !isHidden(last.sender)) return last;
     return visibleMessagesFor(roomId).lastOrNull;
   }
@@ -543,6 +552,11 @@ class ChatController extends ChangeNotifier {
   /// Player rooms still without messages
   bool isUnused(ChatRoom r) => r.type == ChatRoomType.custom && _last[r.id] == null && _blank.contains(r.id);
 
+  DateTime? _activeAt(String roomId) {
+    final last = _last[roomId];
+    return (last != null && last.isJoinOrLeave ? lastMessageIn(roomId) ?? last : last)?.createdAt;
+  }
+
   /// Most recent activity first
   List<ChatRoom> get conversations {
     final all = [..._rooms, ..._privateChats];
@@ -550,8 +564,8 @@ class ChatController extends ChangeNotifier {
     final order = {for (var i = 0; i < all.length; i++) all[i].id: i};
     all.sort((a, b) {
       if (isUnused(a) != isUnused(b)) return isUnused(a) ? -1 : 1;
-      final ta = _last[a.id]?.createdAt;
-      final tb = _last[b.id]?.createdAt;
+      final ta = _activeAt(a.id);
+      final tb = _activeAt(b.id);
       if (ta != null && tb != null && ta != tb) return tb.compareTo(ta);
       if (ta != null && tb == null) return -1;
       if (ta == null && tb != null) return 1;
@@ -934,6 +948,8 @@ class ChatController extends ChangeNotifier {
       ..add(roomId);
     _loadingOlder = false;
     _watchPagesAsked.remove(roomId);
+    _joinPagesAsked.remove(roomId);
+    _olderAsked.remove(roomId);
     _readOnSight(roomId);
     _syncApi();
     if ((_openUnread[roomId]?.$1 ?? 0) == 0) {
@@ -951,6 +967,7 @@ class ChatController extends ChangeNotifier {
     if (_foreground) _markRead(roomId);
     _refreshPresence();
     _fillWatchWindow(roomId);
+    _fillPastJoins(roomId);
   }
 
   final Set<String> _peeked = {};
@@ -997,7 +1014,8 @@ class ChatController extends ChangeNotifier {
       final open = _openUnread[roomId];
       if (open == null || !isLoaded(roomId)) return null;
       final (count, since) = open;
-      bool fromOthers(ChatMessage m) => m.state == ChatMessageState.sent && !m.isLocal && m.sender.id != myUserId;
+      bool fromOthers(ChatMessage m) =>
+          m.state == ChatMessageState.sent && !m.isLocal && !m.isSystem && m.sender.id != myUserId;
       var start = -1;
       if (since != null) {
         start = list.indexWhere((m) => fromOthers(m) && m.createdAt.isAfter(since));
@@ -1237,8 +1255,20 @@ class ChatController extends ChangeNotifier {
       if (!_disposed) {
         notifyListeners();
         _fillWatchWindow(roomId);
+        _fillPastJoins(roomId);
       }
     }
+  }
+
+  /// False if that page never arrives
+  Future<bool> waitForOlder(String roomId) async {
+    final before = messagesFor(roomId).firstOrNull?.createdAt;
+    bool pending() => messagesFor(roomId).firstOrNull?.createdAt == before && hasOlder(roomId);
+    await loadOlder(roomId);
+    for (var i = 0; i < 60 && !_disposed && pending(); i++) {
+      await Future.delayed(const Duration(milliseconds: 50));
+    }
+    return !_disposed && !pending();
   }
 
   static const int _watchPages = 4;
@@ -1261,6 +1291,19 @@ class ChatController extends ChangeNotifier {
     // That page is already on its way
     if (pages >= _watchPages || _olderAsked[roomId] == _oldestSent(roomId)!.createdAt) return;
     _watchPagesAsked[roomId] = pages + 1;
+    unawaited(loadOlder(roomId));
+  }
+
+  static const int _joinPages = 5;
+  final Map<String, int> _joinPagesAsked = {};
+
+  /// Pages with only hidden joins look empty
+  void _fillPastJoins(String roomId) {
+    if (_prefs.showJoins || _loadingOlder || !hasOlder(roomId) || !isOnScreen(roomId)) return;
+    if (!messagesFor(roomId).any((m) => m.isJoinOrLeave) || visibleMessagesFor(roomId).length >= 20) return;
+    final pages = _joinPagesAsked[roomId] ?? 0;
+    if (pages >= _joinPages || _olderAsked[roomId] == _oldestSent(roomId)?.createdAt) return;
+    _joinPagesAsked[roomId] = pages + 1;
     unawaited(loadOlder(roomId));
   }
 
@@ -1811,6 +1854,7 @@ class ChatController extends ChangeNotifier {
     if (opening(event.roomId)) _stopOpening();
     _openFailed.remove(event.roomId);
     _fillWatchWindow(event.roomId);
+    _fillPastJoins(event.roomId);
   }
 
   void _addLive(ChatMessage message, int? unread) {
@@ -1828,7 +1872,7 @@ class ChatController extends ChangeNotifier {
         });
       } else {
         // Read once it is really seen
-        _unread[roomId] = unread ?? (_unread[roomId] ?? 0) + 1;
+        _unread[roomId] = unread ?? (_unread[roomId] ?? 0) + (message.isSystem ? 0 : 1);
       }
     } else if (!_inSight(roomId) && unread != null && !mine) {
       _unread[roomId] = unread;
@@ -1937,6 +1981,7 @@ class ChatController extends ChangeNotifier {
     _openFailed.clear();
     _hasOlder.clear();
     _watchPagesAsked.clear();
+    _joinPagesAsked.clear();
     _olderAsked.clear();
     _last.clear();
     _blank.clear();
@@ -2000,6 +2045,7 @@ class ChatController extends ChangeNotifier {
         ..sort((a, b) => a.createdAt.compareTo(b.createdAt));
     }
     _syncPaused();
+    _onScreen.toList().forEach(_fillPastJoins);
     notifyListeners();
   }
 

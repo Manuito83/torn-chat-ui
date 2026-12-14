@@ -98,6 +98,13 @@ class ChatRoomsSettingsPage extends StatelessWidget {
             ),
           if (runtime.playerRooms.enabled)
             SwitchListTile(
+              title: const Text('Show joins and leaves'),
+              subtitle: const Text('Who joined or left a room. The room log always has them'),
+              value: prefs.showJoins,
+              onChanged: prefs.setShowJoins,
+            ),
+          if (runtime.playerRooms.enabled)
+            SwitchListTile(
               title: const Text('Keep deleted rooms'),
               subtitle: const Text('Their last messages stay on this phone until you remove them. Turning this off erases them'),
               value: prefs.keepDeletedRooms,
