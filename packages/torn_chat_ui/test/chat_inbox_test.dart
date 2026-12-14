@@ -490,6 +490,38 @@ void main() {
     await close(tester);
   });
 
+  testWidgets('three unread Social rooms share one badge', (tester) async {
+    chatRuntime().prefs
+      ..globalsPlacement = ChatGlobalsPlacement.tab
+      ..setRoomPlacement('faction', ChatGlobalsPlacement.tab)
+      ..setRoomPlacement('company', ChatGlobalsPlacement.tab);
+    start();
+    await _show(tester, chat);
+    _connect(source);
+    Finder badge(String text) => find.descendant(of: find.widgetWithText(Tab, 'Social'), matching: find.text(text));
+
+    source.emit(const ChatUnreadEvent({'faction': 20, 'company': 5}));
+    await tester.pump();
+    expect(badge('20'), findsOneWidget);
+    expect(badge('5'), findsOneWidget);
+
+    source.emit(
+      ChatHistoryEvent(
+        'global',
+        [
+          for (var i = 1; i <= 3; i++)
+            chatMessage('g$i', 'global', name: 'Alpha', text: 'line $i', at: DateTime.now().add(Duration(seconds: i))),
+        ],
+        hasOlder: false,
+        isOlderPage: false,
+      ),
+    );
+    await tester.pump();
+    expect(badge('28'), findsOneWidget);
+    expect(badge('20'), findsNothing);
+    await close(tester);
+  });
+
   testWidgets('swipe actions', (tester) async {
     start();
     await _show(tester, chat);

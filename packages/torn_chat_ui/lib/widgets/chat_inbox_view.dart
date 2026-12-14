@@ -373,6 +373,14 @@ class ChatInboxViewState extends State<ChatInboxView> {
     );
     String count(int n, [bool more = false]) => n > 99 ? '99+' : '$n${more ? '+' : ''}';
     final mainUnread = main.fold(0, (sum, r) => sum + (chat.countsInBadge(r.id) ? chat.unreadFor(r.id) : 0));
+    final mainColors = chatGroupColors('dm', theme.brightness);
+    final socialUnread = [
+      for (final room in social)
+        if (chat.countsUnread(room.id))
+          if (chat.unreadShown(room.id) case (final unread, final more) when unread > 0) (room, unread, more),
+    ];
+    final socialTotal = socialUnread.fold(0, (sum, r) => sum + r.$2);
+    final socialMore = socialUnread.any((r) => r.$3);
     return TabBar(
       tabs: [
         Tab(
@@ -382,13 +390,7 @@ class ChatInboxViewState extends State<ChatInboxView> {
               mainAxisSize: MainAxisSize.min,
               children: [
                 const Text('Chats'),
-                if (mainUnread > 0)
-                  chip(
-                    count(mainUnread),
-                    '$mainUnread unread',
-                    chatGroupColors('dm', theme.brightness).$1,
-                    chatGroupColors('dm', theme.brightness).$2,
-                  ),
+                if (mainUnread > 0) chip(count(mainUnread), '$mainUnread unread', mainColors.$1, mainColors.$2),
               ],
             ),
           ),
@@ -400,21 +402,22 @@ class ChatInboxViewState extends State<ChatInboxView> {
               mainAxisSize: MainAxisSize.min,
               children: [
                 const Text('Social'),
-                for (final room in social)
-                  if (chat.countsUnread(room.id))
-                    if (chat.unreadShown(room.id) case (final unread, final more) when unread > 0)
-                      Builder(
-                        builder: (context) {
-                          final (background, foreground) = chatGroupColors(room.id, theme.brightness);
-                          return chip(
-                            count(unread, more),
-                            '${room.name} ${count(unread, more)} unread',
-                            background,
-                            foreground,
-                            chatRoomIcon(room.id, room.icon),
-                          );
-                        },
-                      ),
+                if (socialUnread.length > 2)
+                  chip(
+                    count(socialTotal, socialMore),
+                    '${count(socialTotal, socialMore)} unread in ${socialUnread.length} rooms',
+                    mainColors.$1,
+                    mainColors.$2,
+                  )
+                else
+                  for (final (room, unread, more) in socialUnread)
+                    chip(
+                      count(unread, more),
+                      '${room.name} ${count(unread, more)} unread',
+                      chatGroupColors(room.id, theme.brightness).$1,
+                      chatGroupColors(room.id, theme.brightness).$2,
+                      chatRoomIcon(room.id, room.icon),
+                    ),
               ],
             ),
           ),
