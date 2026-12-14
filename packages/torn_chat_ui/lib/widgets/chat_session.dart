@@ -151,6 +151,7 @@ class ChatSession {
     );
     _watchKey();
     _login?.addListener(_onLogin);
+    _hadLogin = _login != null && !noLogin;
     await _publishAppIconMenu();
     _reportMode();
     if (!shouldRun) return;
@@ -178,7 +179,7 @@ class ChatSession {
     _publishAppIconMenu();
   }
 
-  // Every login and logout, never cold start
+  // Every login and logout
   void _onLogin() {
     if (!_started) return;
     final login = _login!.value;

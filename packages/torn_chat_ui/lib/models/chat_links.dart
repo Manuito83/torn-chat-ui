@@ -87,6 +87,17 @@ class ChatLink {
 
   String get url => uri.toString();
 
+  List<String> get segments => _segments(uri);
+
+  // Broken escapes throw when decoded
+  static List<String> _segments(Uri uri) {
+    try {
+      return uri.pathSegments;
+    } catch (_) {
+      return const [];
+    }
+  }
+
   static final RegExp _imagePath = RegExp(r'\.(png|jpe?g|gif|webp)$', caseSensitive: false);
 
   bool get isImage => _imagePath.hasMatch(uri.path) || giphyMedia(uri) != null || isTenorPage(uri);
@@ -95,7 +106,7 @@ class ChatLink {
 
   static Uri? giphyMedia(Uri uri) {
     if (!const ['giphy.com', 'www.giphy.com'].contains(uri.host.toLowerCase())) return null;
-    final segments = uri.pathSegments.where((s) => s.isNotEmpty).toList();
+    final segments = _segments(uri).where((s) => s.isNotEmpty).toList();
     if (segments.length != 2 || !const ['gifs', 'embed', 'stickers'].contains(segments.first)) return null;
     final id = segments.last.split('-').last;
     return _giphyId.hasMatch(id) ? Uri.https('media.giphy.com', '/media/$id/giphy.gif') : null;
@@ -104,7 +115,7 @@ class ChatLink {
   // Also tenor.com/es/view/...
   static bool isTenorPage(Uri uri) {
     if (!const ['tenor.com', 'www.tenor.com'].contains(uri.host.toLowerCase())) return false;
-    final segments = uri.pathSegments.where((s) => s.isNotEmpty).toList();
+    final segments = _segments(uri).where((s) => s.isNotEmpty).toList();
     final view = segments.indexOf('view');
     return (view == 0 || view == 1) && segments.length > view + 1;
   }
@@ -114,7 +125,7 @@ class ChatLink {
   String? get videoId {
     if (kind != ChatLinkKind.external || warning != null || uri.userInfo.isNotEmpty) return null;
     final host = uri.host.toLowerCase().replaceFirst(RegExp(r'^(www|m|music)\.'), '');
-    final segments = uri.pathSegments.where((s) => s.isNotEmpty).toList();
+    final segments = _segments(uri).where((s) => s.isNotEmpty).toList();
     String? id;
     if (host == 'youtu.be') {
       id = segments.firstOrNull;
@@ -217,7 +228,7 @@ class ChatLink {
       );
     }
 
-    final page = uri.pathSegments.isEmpty ? '' : uri.pathSegments.last.toLowerCase();
+    final page = _segments(uri).isEmpty ? '' : _segments(uri).last.toLowerCase();
     final p = tornLinkParams(uri);
     int? id(String key) => int.tryParse(p[key] ?? '');
     ChatLink card(ChatLinkKind kind, String title, [String? detail, int? id, int? forumId]) =>

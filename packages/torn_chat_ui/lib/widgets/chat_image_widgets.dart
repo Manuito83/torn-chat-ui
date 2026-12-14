@@ -177,7 +177,7 @@ class _ChatImageCardState extends State<ChatImageCard> {
   Widget _card({required String title, required Widget action, VoidCallback? onTap}) {
     final theme = Theme.of(context);
     final color = widget.color;
-    final segments = widget.link.uri.pathSegments.where((s) => s.isNotEmpty);
+    final segments = widget.link.segments.where((s) => s.isNotEmpty);
     return Material(
       color: color.withValues(alpha: 0.08),
       shape: RoundedRectangleBorder(
@@ -379,7 +379,7 @@ class _ChatImageViewerState extends State<ChatImageViewer> {
     final origin = Rect.fromLTWH(0, 0, MediaQuery.sizeOf(context).width, MediaQuery.sizeOf(context).height / 2);
     setState(() => _saving = true);
     try {
-      final segments = widget.link.uri.pathSegments.where((s) => s.isNotEmpty);
+      final segments = widget.link.segments.where((s) => s.isNotEmpty);
       var name = (segments.isEmpty ? 'image.png' : segments.last).replaceAll(RegExp(r'[^\w.-]'), '_');
       if (!name.contains('.')) name = '$name.${ChatShared.imageExtension(widget.bytes) ?? 'gif'}';
       if (share) {

@@ -228,6 +228,19 @@ void main() {
     });
   });
 
+  test('broken escapes still read as links', () {
+    for (final url in [
+      'https://tornpda.com/map/?x=%FF',
+      'https://www.torn.com/%FF',
+      'https://example.com/caf%E9?q=%E9',
+      'https://tenor.com/%FF',
+      'https://youtu.be/%FF',
+    ]) {
+      final link = ChatLink.split('see $url now').whereType<ChatLink>().single;
+      expect((link.url, link.isImage, link.videoId), (url, false, null));
+    }
+  });
+
   test('Name [id] becomes a player reference', () {
     final parts = ChatPlayerRef.split('ask Some_Name [1234] or Other-1[56]');
     final refs = parts.whereType<ChatPlayerRef>().toList();

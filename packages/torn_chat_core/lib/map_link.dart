@@ -18,7 +18,12 @@ bool _isMapLink(Uri uri) {
 ({Rect camera, String? territory, Map<String, String> query})? readMapLinkPlace(String link) {
   final uri = Uri.tryParse(link.trim());
   if (uri == null || !_isMapLink(uri)) return null;
-  final query = uri.queryParameters;
+  final Map<String, String> query;
+  try {
+    query = uri.queryParameters;
+  } catch (_) {
+    return null;
+  }
 
   double? number(String key, ({double min, double max}) range) {
     final value = double.tryParse(query[key] ?? '');

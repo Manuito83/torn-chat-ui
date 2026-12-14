@@ -1,4 +1,6 @@
+import 'package:flutter/foundation.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 import 'package:torn_chat_ui/models/chat_models.dart';
 import 'package:torn_chat_ui/providers/chat_controller.dart';
 import 'package:torn_chat_ui/providers/chat_prefs.dart';
@@ -7,7 +9,14 @@ import 'package:torn_chat_ui/widgets/chat_scope.dart';
 
 import 'chat_fakes.dart';
 
+class _NoKeyHost extends FakeChatApiHost {
+  @override
+  ValueListenable<bool>? get apiKeyValid => null;
+}
+
 void main() {
+  useTempPathProvider();
+
   late FakeChatSource source;
   late ChatController chat;
 
@@ -50,6 +59,16 @@ void main() {
     expect(source.count('reconnect'), 2);
     expect(chat.stalled, isFalse);
     expect(chat.sessionIssue, isFalse);
+  });
+
+  test('logging out offline still stops the chat', () async {
+    SharedPreferences.setMockInitialValues({});
+    resetTestChat(fakeChatRuntime(apiHost: _NoKeyHost()));
+    addTearDown(resetTestChat);
+    final login = ValueNotifier<ChatLogin>((none: false, playerId: 1));
+    await chatRuntime().session.start(login: login);
+    login.value = (none: true, playerId: null);
+    expect(chatRuntime().controller.loggedOut, isTrue);
   });
 
   session('login as someone else switches a live chat', (tester) async {
