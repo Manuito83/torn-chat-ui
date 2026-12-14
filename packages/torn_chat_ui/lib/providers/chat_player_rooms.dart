@@ -2,13 +2,16 @@ import 'dart:async';
 
 import 'package:flutter/foundation.dart';
 
+import '../models/chat_kept_room.dart';
 import '../models/chat_models.dart';
 import '../models/chat_source.dart';
 import 'chat_controller.dart';
+import 'chat_kept_rooms.dart';
 import 'chat_prefs.dart';
 
 class ChatPlayerRooms extends ChangeNotifier {
-  ChatPlayerRooms(this._source, this._chat, this._prefs) {
+  ChatPlayerRooms(this._source, this._chat, this._prefs, this._kept) {
+    _kept.addListener(notifyListeners);
     _chat.addListener(_onChat);
     _prefs.addListener(notifyListeners);
     _onChat();
@@ -18,9 +21,11 @@ class ChatPlayerRooms extends ChangeNotifier {
   final ChatSource _source;
   final ChatController _chat;
   final ChatPrefs _prefs;
+  final ChatKeptRooms _kept;
 
   static const Duration _patience = Duration(seconds: 25);
   static const int _featuredPages = 3;
+  static const String _featuredName = 'Torn PDA';
   static const String _newRoom = '';
 
   ChatRoomCalls get _calls => _source.roomCalls;
@@ -29,7 +34,17 @@ class ChatPlayerRooms extends ChangeNotifier {
 
   List<ChatPendingRoom> get invites => enabled ? _chat.pendingRooms.where((p) => p.isInvite).toList() : const [];
 
-  List<ChatPendingRoom> get removals => enabled ? _chat.pendingRooms.where((p) => !p.isInvite).toList() : const [];
+  List<ChatPendingRoom> get removals =>
+      enabled ? _chat.pendingRooms.where((p) => !p.isInvite && !_kept.isDeleted(p.room.id)).toList() : const [];
+
+  /// Still readable on this phone
+  List<ChatKeptRoom> get deleted => enabled ? _kept.deleted : const [];
+
+  Future<void> removeDeleted(String roomId) async {
+    final pending = _chat.pendingRooms.any((p) => p.room.id == roomId);
+    _kept.remove(roomId);
+    if (pending) await dismiss(roomId);
+  }
 
   final Set<String> _busy = {};
 
@@ -50,6 +65,7 @@ class ChatPlayerRooms extends ChangeNotifier {
   bool _browsing = false;
   ChatRoomError? _browseError;
   int _browseRun = 0;
+  int _featuredRun = 0;
   final Map<String, ChatRoom> _featured = {};
 
   String get search => _search;
@@ -96,6 +112,7 @@ class ChatPlayerRooms extends ChangeNotifier {
   }
 
   Future<void> browse([String search = '']) {
+    _featuredRun++;
     _search = search.trim();
     _found = const [];
     _browseOffset = 0;
@@ -125,7 +142,7 @@ class ChatPlayerRooms extends ChangeNotifier {
       _hasMore = page.hasMore && fresh.isNotEmpty;
       if (_search.isEmpty) {
         _noteFeatured(page.items);
-        if (first && _hasMore) unawaited(_findFeatured(run, _browseOffset));
+        if (first && _hasMore) unawaited(_findFeatured(_browseOffset));
       }
     }
     notifyListeners();
@@ -139,13 +156,19 @@ class ChatPlayerRooms extends ChangeNotifier {
     return wanted.every((id) => _featured.containsKey(id) || isListed(id));
   }
 
-  // No single room call in Torn
-  Future<void> _findFeatured(int run, int offset) async {
+  // Torn lists the biggest rooms first
+  Future<void> _findFeatured(int offset) async {
+    final run = ++_featuredRun;
+    if (_noteFeatured(const [])) return;
+    final named = await _answer(_calls.browse(search: _featuredName));
+    if (run != _featuredRun) return;
+    _noteFeatured(named.value?.items ?? const []);
+    notifyListeners();
     for (var page = 1; page < _featuredPages; page++) {
       if (_noteFeatured(const [])) return;
       final result = await _answer(_calls.browse(offset: offset));
       final rooms = result.value;
-      if (run != _browseRun || rooms == null || rooms.items.isEmpty) return;
+      if (run != _featuredRun || rooms == null || rooms.items.isEmpty) return;
       offset += rooms.items.length;
       _noteFeatured(rooms.items);
       notifyListeners();
@@ -174,12 +197,14 @@ class ChatPlayerRooms extends ChangeNotifier {
   void _markJoined(String roomId) {
     _left.remove(roomId);
     _joinedNow.add(roomId);
+    _kept.join(roomId);
     notifyListeners();
   }
 
   void _markLeft(String roomId) {
     _joinedNow.remove(roomId);
     _left.add(roomId);
+    _kept.leave(roomId);
     notifyListeners();
   }
 
@@ -277,6 +302,7 @@ class ChatPlayerRooms extends ChangeNotifier {
 
   void forgetAccount() {
     _browseRun++;
+    _featuredRun++;
     _search = '';
     _found = const [];
     _browseOffset = 0;
@@ -296,6 +322,7 @@ class ChatPlayerRooms extends ChangeNotifier {
   void dispose() {
     _chat.removeListener(_onChat);
     _prefs.removeListener(notifyListeners);
+    _kept.removeListener(notifyListeners);
     super.dispose();
   }
 }

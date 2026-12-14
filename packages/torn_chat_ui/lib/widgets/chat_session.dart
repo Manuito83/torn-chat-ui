@@ -113,6 +113,8 @@ class ChatSession {
     final saved = ChatInboxSnapshot.decode(await _prefs.store.getNativeChatInbox(), _owner!);
     _chat.restoreInbox(saved);
     unawaited(_warmImages(saved));
+    unawaited(chatRuntime().keptRooms.start());
+    unawaited(chatRuntime().roomPhotos.start({for (final look in _prefs.roomLooks.values) ?look.photo}));
     _chat.onInboxChanged = _prefs.store.setNativeChatInbox;
     _prefs.addListener(_syncPush);
     _prefs.addListener(_syncRun);
@@ -142,6 +144,7 @@ class ChatSession {
       },
       onPause: () {
         _chat.paused();
+        unawaited(chatRuntime().keptRooms.save());
         _publishAppIconMenu();
         _platform.syncBrowserTabFreeze();
       },
@@ -245,7 +248,12 @@ class ChatSession {
     windows.closeQuickWindow(room.id);
     windows.dropMinimized(room.id);
     if (windows.bigWindow.value?.roomId == room.id) windows.setBigWindowRoom(null);
-    if (open) chatToast('${room.name} chat closed: you left the ${room.id == 'poker' ? 'table' : 'room'}');
+    if (!open) return;
+    chatToast(
+      room.type == ChatRoomType.custom
+          ? '${room.name} chat closed, the room is no longer available'
+          : '${room.name} chat closed: you left the ${room.id == 'poker' ? 'table' : 'room'}',
+    );
   }
 
   void _watchSettings() {
@@ -378,6 +386,7 @@ class ChatSession {
     _chat.backTo = null;
     runtime.roster.clear();
     runtime.playerRooms.forgetAccount();
+    unawaited(runtime.keptRooms.clear());
     runtime.api.companyCache = null;
     _onAccountWiped?.call();
     runtime.previews.forget();

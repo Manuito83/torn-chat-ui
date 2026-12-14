@@ -669,7 +669,12 @@ class ChatRoomGlyphBox extends StatelessWidget {
   final double size;
 
   @override
-  Widget build(BuildContext context) => SizedBox.square(dimension: size, child: ChatRoomGlyph.of(room, size: size));
+  Widget build(BuildContext context) => SizedBox.square(
+    dimension: size,
+    child: ChatScope.of(context).prefs.lookOf(room.id).isEmpty
+        ? ChatRoomGlyph.of(room, size: size)
+        : ChatRoomAvatar(room: room, size: size),
+  );
 }
 
 class ChatGroupLevelRow extends StatelessWidget {

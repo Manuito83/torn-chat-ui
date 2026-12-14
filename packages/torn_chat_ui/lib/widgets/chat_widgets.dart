@@ -14,6 +14,7 @@ import '../models/chat_models.dart';
 import '../models/chat_player_color.dart';
 import '../models/chat_quote.dart';
 import '../models/chat_retal.dart';
+import '../models/chat_room_look.dart';
 import '../models/chat_rooms.dart';
 import '../models/chat_saved.dart';
 import '../models/chat_short_text.dart';
@@ -1607,17 +1608,45 @@ class ChatRoomGlyph extends StatelessWidget {
 }
 
 class ChatRoomAvatar extends StatelessWidget {
-  const ChatRoomAvatar({super.key, required this.room, this.size = 48});
+  const ChatRoomAvatar({super.key, required this.room, this.size = 48, this.look});
 
   final ChatRoom room;
   final double size;
 
+  /// The player's own when null
+  final ChatRoomLook? look;
+
   @override
   Widget build(BuildContext context) {
     if (room.peer != null) return ChatAvatar(user: room.peer!, size: size);
+    if (look case final fixed?) return _avatar(context, fixed);
+    final runtime = ChatScope.of(context);
+    return ListenableBuilder(
+      listenable: Listenable.merge([runtime.prefs, runtime.roomPhotos]),
+      builder: (context, _) => _avatar(context, runtime.prefs.lookOf(room.id)),
+    );
+  }
+
+  Widget _avatar(BuildContext context, ChatRoomLook look) {
+    final photo = look.photo == null ? null : ChatScope.of(context).roomPhotos.file(look.photo);
+    if (photo == null) return _drawn(context, look);
+    return ClipOval(
+      child: Image.file(
+        photo,
+        width: size,
+        height: size,
+        fit: BoxFit.cover,
+        gaplessPlayback: true,
+        excludeFromSemantics: true,
+        errorBuilder: (context, _, _) => _drawn(context, look),
+      ),
+    );
+  }
+
+  Widget _drawn(BuildContext context, ChatRoomLook look) {
     final theme = Theme.of(context);
     final scheme = theme.colorScheme;
-    final own = chatHexColor(room.color);
+    final own = chatHexColor(look.color ?? room.color);
     final (fill, ink) = own == null
         ? (scheme.secondaryContainer, scheme.onSecondaryContainer)
         : chatGroupColors(ChatRooms.other, theme.brightness, own);
@@ -1626,10 +1655,11 @@ class ChatRoomAvatar extends StatelessWidget {
       height: size,
       alignment: Alignment.center,
       decoration: BoxDecoration(color: fill, shape: BoxShape.circle),
-      child: room.type == ChatRoomType.custom
-          ? ChatRoomIcon(icon: room.icon, size: size * 0.5, color: ink)
+      child: look.icon != null || room.type == ChatRoomType.custom
+          ? ChatRoomIcon(icon: look.icon ?? room.icon, size: size * 0.5, color: ink)
           : Icon(room.isDm ? Icons.person_rounded : chatRoomIcon(room.id, room.icon), size: size * 0.5, color: ink),
     );
+    if (look.icon != null || look.color != null) return disc;
     final flag = chatTravelFlag(room);
     if (flag != null) {
       return SizedBox(

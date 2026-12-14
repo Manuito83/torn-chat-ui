@@ -8,6 +8,7 @@ import 'package:torn_chat_ui/models/chat_room_icon_data.dart';
 import 'package:torn_chat_ui/models/chat_rooms.dart';
 import 'package:torn_chat_ui/models/chat_svg_path.dart';
 import 'package:torn_chat_ui/providers/chat_controller.dart';
+import 'package:torn_chat_ui/providers/chat_kept_rooms.dart';
 import 'package:torn_chat_ui/providers/chat_player_rooms.dart';
 import 'package:torn_chat_ui/providers/chat_prefs.dart';
 import 'package:torn_chat_ui/providers/chat_prefs_store.dart';
@@ -84,7 +85,7 @@ void main() {
     source = FakeChatSource()..roomCalls = calls;
     prefs = ChatPrefs();
     chat = ChatController(source, prefs);
-    rooms = ChatPlayerRooms(source, chat, prefs);
+    rooms = ChatPlayerRooms(source, chat, prefs, ChatKeptRooms(source, chat, prefs));
     source.emit(const ChatReadyEvent(1, myName: 'Me'));
   });
 
@@ -292,7 +293,27 @@ void main() {
       await pumpEventQueue();
       expect(rooms.featured.map((r) => r.id), ['f']);
       expect(rooms.found.map((r) => r.id), ['a', 'b']);
-      expect(calls.asked, ['browse "" 0', 'browse "" 2', 'browse "" 4']);
+      expect(calls.asked, ['browse "" 0', 'browse "Torn PDA" 0', 'browse "" 2', 'browse "" 4']);
+    });
+
+    test('found by name when it is too small for the first pages', () async {
+      calls.public = [...calls.public, const ChatRoom(id: 'ours', name: 'Torn PDA', type: ChatRoomType.custom)];
+      prefs.setFeaturedRooms('ours');
+      await rooms.browse();
+      await pumpEventQueue();
+      expect(rooms.featured.map((r) => r.id), ['ours']);
+      expect(calls.asked, ['browse "" 0', 'browse "Torn PDA" 0']);
+    });
+
+    test('scrolling on does not drop the search by name', () async {
+      const ours = ChatRoom(id: 'ours', name: 'Torn PDA', type: ChatRoomType.custom);
+      prefs.setFeaturedRooms('ours');
+      final slow = calls.held['Torn PDA'] = Completer();
+      await rooms.browse();
+      await rooms.browseMore();
+      slow.complete(const ChatRoomResult.ok(ChatRoomPage([ours], total: 1, hasMore: false)));
+      await pumpEventQueue();
+      expect(rooms.featured.map((r) => r.id), ['ours']);
     });
 
     test('hidden while searching, and one already joined needs no search', () async {

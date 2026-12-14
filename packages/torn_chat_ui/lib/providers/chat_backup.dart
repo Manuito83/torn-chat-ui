@@ -7,6 +7,7 @@ import '../models/chat_item_aliases.dart';
 import '../models/chat_notepad.dart';
 import '../models/chat_person.dart';
 import '../models/chat_quick_rows.dart';
+import '../models/chat_room_look.dart';
 import '../models/chat_tone.dart';
 import 'chat_image_upload.dart';
 import 'chat_prefs.dart';
@@ -18,6 +19,7 @@ class ChatBackup {
   const ChatBackup({
     this.itemNicknames,
     this.people,
+    this.roomLooks,
     this.quickReplies,
     this.highlightWords,
     this.alertWords,
@@ -81,6 +83,7 @@ class ChatBackup {
   /// Null fields stay as they are
   final List<ChatItemAlias>? itemNicknames;
   final Map<int, ChatPersonStyle>? people;
+  final Map<String, ChatRoomLook>? roomLooks;
   final List<String>? quickReplies;
   final List<String>? highlightWords;
   final Set<String>? alertWords;
@@ -156,6 +159,11 @@ class ChatBackup {
     'prefs': {
       'itemNicknames': [for (final a in prefs.itemAliases) a.toJson()],
       'people': {for (final e in prefs.people.entries) '${e.key}': e.value.toJson()},
+      // Without photos
+      'roomLooks': {
+        for (final e in prefs.roomLooks.entries)
+          if (e.value.copyWith(photo: () => null) case final look when !look.isEmpty) e.key: look.toJson(),
+      },
       'quickReplies': prefs.quickReplies,
       'highlightWords': prefs.browserWords,
       'alertWords': prefs.alertWords.toList(),
@@ -263,6 +271,7 @@ class ChatBackup {
           ? ChatItemAliases.parse(jsonEncode(prefs['itemNicknames']))?.$1 ?? const []
           : null,
       people: players('people', ChatPersonStyle.fromJson),
+      roomLooks: map('roomLooks', (v) => ChatRoomLook.fromJson(v)?.copyWith(photo: () => null)),
       quickReplies: strings(
         'quickReplies',
       )?.map((r) => r.trim()).where((r) => r.isNotEmpty).toSet().take(ChatPrefs.maxQuickReplies).toList(),

@@ -66,7 +66,7 @@ class _ChatBubbleGlowState extends State<ChatBubbleGlow> with SingleTickerProvid
     _color = chatGroupColors(
       ChatRooms.group(m.roomId, widget.prefs.remoteRooms),
       Theme.of(context).brightness,
-      chatHexColor(widget.chat.roomById(m.roomId).color),
+      chatHexColor(widget.prefs.roomColor(widget.chat.roomById(m.roomId))),
     ).$1;
     _flash.forward(from: 0);
   }

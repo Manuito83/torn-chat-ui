@@ -32,6 +32,7 @@ import '../widgets/chat_notepad_widgets.dart';
 import '../widgets/chat_player_card_widgets.dart';
 import '../widgets/chat_player_room_widgets.dart';
 import '../widgets/chat_reminder_widgets.dart';
+import '../widgets/chat_room_look_sheet.dart';
 import '../widgets/chat_scope.dart';
 import '../widgets/chat_screen_route.dart';
 import '../widgets/chat_send_check_dialog.dart';
@@ -823,6 +824,8 @@ class _ChatConversationPageState extends State<ChatConversationPage> {
                       ),
                     if (!room.isDm)
                       PopupMenuItem(value: () => showChatRoomFilter(context, room), child: const Text('Filter')),
+                    if (!room.isDm)
+                      PopupMenuItem(value: () => showChatRoomLook(context, room), child: const Text('Customize')),
                     ...chatPlayerRoomMenu(
                       context,
                       room,

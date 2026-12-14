@@ -1836,6 +1836,10 @@ class ChatController extends ChangeNotifier {
 
     final list = messagesFor(roomId);
     if (list.any((m) => m.id == message.id)) return;
+    // Player rooms come without a count
+    if (unread == null && !mine && !_inSight(roomId) && !message.isSystem && !isHidden(message.sender)) {
+      _unread[roomId] = (_unread[roomId] ?? 0) + 1;
+    }
     final folds = _prefs.isFactionRoom(roomId) && chatJoinFolds(message, list);
     if (!mine && !message.isSystem && !folds) _checkAlert(message);
     if (message.reqId != null) _sendTimers.remove(message.reqId)?.cancel();

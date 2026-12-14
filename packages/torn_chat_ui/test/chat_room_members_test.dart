@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:torn_chat_ui/models/chat_models.dart';
 import 'package:torn_chat_ui/providers/chat_controller.dart';
+import 'package:torn_chat_ui/providers/chat_kept_rooms.dart';
 import 'package:torn_chat_ui/providers/chat_player_rooms.dart';
 import 'package:torn_chat_ui/providers/chat_prefs.dart';
 import 'package:torn_chat_ui/providers/chat_room_members.dart';
@@ -96,7 +97,7 @@ void main() {
     source = FakeChatSource()..roomCalls = calls;
     prefs = ChatPrefs();
     chat = ChatController(source, prefs);
-    rooms = ChatPlayerRooms(source, chat, prefs);
+    rooms = ChatPlayerRooms(source, chat, prefs, ChatKeptRooms(source, chat, prefs));
     source.emit(const ChatReadyEvent(1, myName: 'P1'));
   });
 

@@ -551,7 +551,7 @@ class ChatInboxViewState extends State<ChatInboxView> {
           return Column(
             children: [
               _filterRow(unread.length, chat.ready && chat.readable.isNotEmpty),
-              ChatRoomNotices(rooms: _runtime.playerRooms),
+              ChatRoomNotices(rooms: _runtime.playerRooms, showDeleted: !social && !unreadOnly),
               if (!social && !unreadOnly)
                 ChatWaitingStrip(
                   chat: chat,

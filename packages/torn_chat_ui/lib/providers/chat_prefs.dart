@@ -16,6 +16,7 @@ import '../models/chat_person.dart';
 import '../models/chat_profile_icon.dart';
 import '../models/chat_quick_rows.dart';
 import '../models/chat_reminder.dart';
+import '../models/chat_room_look.dart';
 import '../models/chat_rooms.dart';
 import '../models/chat_saved.dart';
 import '../models/chat_tone.dart';
@@ -277,6 +278,8 @@ class ChatPrefs extends ChangeNotifier {
 
   /// Look per player id
   Map<int, ChatPersonStyle> people = {};
+  Map<String, ChatRoomLook> roomLooks = {};
+  bool keepDeletedRooms = true;
   Map<String, String> drafts = {};
 
   /// Newest first
@@ -627,6 +630,15 @@ class ChatPrefs extends ChangeNotifier {
     } catch (_) {
       people = {};
     }
+    try {
+      roomLooks = {
+        for (final e in (jsonDecode(await store.getNativeChatRoomLooks()) as Map).entries)
+          '${e.key}': ?ChatRoomLook.fromJson(e.value),
+      };
+    } catch (_) {
+      roomLooks = {};
+    }
+    keepDeletedRooms = await store.getNativeChatKeepDeletedRooms();
     statusPieces = (await store.getNativeChatStatusPieces()).toSet();
     introSeen = await store.getNativeChatIntroSeen();
     try {
@@ -1731,6 +1743,25 @@ class ChatPrefs extends ChangeNotifier {
     notifyListeners();
   }
 
+  ChatRoomLook lookOf(String roomId) => roomLooks[roomId] ?? ChatRoomLook.none;
+
+  String? roomColor(ChatRoom room) => lookOf(room.id).color ?? room.color;
+
+  void setRoomLook(String roomId, ChatRoomLook look) {
+    look.isEmpty ? roomLooks.remove(roomId) : roomLooks[roomId] = look;
+    _storeRoomLooks();
+    notifyListeners();
+  }
+
+  void _storeRoomLooks() =>
+      store.setNativeChatRoomLooks(jsonEncode({for (final e in roomLooks.entries) e.key: e.value.toJson()}));
+
+  void setKeepDeletedRooms(bool value) {
+    keepDeletedRooms = value;
+    store.setNativeChatKeepDeletedRooms(value);
+    notifyListeners();
+  }
+
   String draftFor(String roomId) => drafts[roomId] ?? '';
 
   void setDraft(String roomId, String text) {
@@ -1839,6 +1870,7 @@ class ChatPrefs extends ChangeNotifier {
     'alertVibrate': (alertVibrate, setAlertVibrate),
     'dmPush': (dmPush, setDmPush),
     'mutedUnread': (mutedUnread, setMutedUnread),
+    'keepDeletedRooms': (keepDeletedRooms, setKeepDeletedRooms),
     'quietHours': (quietHours, setQuietHours),
     'factionChain': (factionChain, setFactionChain),
     'factionWar': (factionWar, setFactionWar),
@@ -1862,6 +1894,14 @@ class ChatPrefs extends ChangeNotifier {
     if (backup.people case final map?) {
       people = pick(people, map);
       store.setNativeChatPeople(jsonEncode({for (final e in people.entries) '${e.key}': e.value.toJson()}));
+    }
+    if (backup.roomLooks case final map?) {
+      final photos = {for (final e in roomLooks.entries) e.key: ?e.value.photo};
+      roomLooks = pick(roomLooks, map);
+      for (final MapEntry(key: id, value: photo) in photos.entries) {
+        roomLooks[id] = lookOf(id).copyWith(photo: () => photo);
+      }
+      _storeRoomLooks();
     }
     if (backup.quickReplies case final list?) {
       quickReplies = (replace ? list : {...quickReplies, ...list}).take(maxQuickReplies).toList();

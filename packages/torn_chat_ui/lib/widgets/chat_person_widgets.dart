@@ -151,7 +151,7 @@ class _ChatPersonSheetState extends State<_ChatPersonSheet> {
                     padding: const EdgeInsets.fromLTRB(16, 4, 16, 0),
                     child: Text('Name color', style: label),
                   ),
-                  _Swatches(
+                  ChatSwatches(
                     options: ChatPersonStyle.nameColors,
                     unset: 'Automatic',
                     selected: style.nameColor,
@@ -164,7 +164,7 @@ class _ChatPersonSheetState extends State<_ChatPersonSheet> {
                     onChanged: (v) => _save(style.copyWith(highlight: v)),
                   ),
                   if (style.highlight)
-                    _Swatches(
+                    ChatSwatches(
                       options: ChatPersonStyle.highlightColors,
                       unset: 'Same as mentions',
                       selected: style.highlightColor,
@@ -196,8 +196,8 @@ class _ChatPersonSheetState extends State<_ChatPersonSheet> {
   }
 }
 
-class _Swatches extends StatelessWidget {
-  const _Swatches({required this.options, required this.unset, required this.selected, required this.onPick});
+class ChatSwatches extends StatelessWidget {
+  const ChatSwatches({super.key, required this.options, required this.unset, required this.selected, required this.onPick});
 
   final List<(String, Color)> options;
   final String unset;

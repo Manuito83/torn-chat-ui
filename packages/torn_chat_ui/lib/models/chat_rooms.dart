@@ -96,6 +96,9 @@ Color? chatHexColor(Object? hex) => hex is String && RegExp(r'^#[0-9a-fA-F]{6}$'
     ? Color(0xFF000000 | int.parse(hex.substring(1), radix: 16))
     : null;
 
+String? chatColorHex(Color? color) =>
+    color == null ? null : '#${(color.toARGB32() & 0xFFFFFF).toRadixString(16).padLeft(6, '0')}';
+
 String chatRoomAccessName(ChatRoomAccess access) => switch (access) {
   ChatRoomAccess.public => 'Public',
   ChatRoomAccess.private => 'Private',

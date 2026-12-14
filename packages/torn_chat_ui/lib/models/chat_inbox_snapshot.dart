@@ -19,8 +19,8 @@ class ChatInboxSnapshot {
 
   String encode() => jsonEncode({
     'owner': owner,
-    'rooms': [for (final r in rooms) _room(r)],
-    'last': {for (final e in last.entries) e.key: _message(e.value)},
+    'rooms': [for (final r in rooms) roomToJson(r)],
+    'last': {for (final e in last.entries) e.key: messageToJson(e.value, _preview(e.value))},
     'unread': unread,
   });
 
@@ -29,11 +29,11 @@ class ChatInboxSnapshot {
     try {
       final map = jsonDecode(raw);
       if (map is! Map || map['owner'] != owner) return null;
-      final rooms = [for (final r in map['rooms'] as List) ?_roomFrom(r)];
+      final rooms = [for (final r in map['rooms'] as List) ?roomFromJson(r)];
       if (rooms.isEmpty) return null;
       final last = <String, ChatMessage>{};
       for (final e in (map['last'] as Map).entries) {
-        if (_messageFrom('${e.key}', e.value) case final m?) last['${e.key}'] = m;
+        if (messageFromJson('${e.key}', e.value) case final m?) last['${e.key}'] = m;
       }
       return ChatInboxSnapshot(
         owner: owner,
@@ -46,7 +46,7 @@ class ChatInboxSnapshot {
     }
   }
 
-  static Map<String, Object?> _room(ChatRoom r) => {
+  static Map<String, Object?> roomToJson(ChatRoom r) => {
     'id': r.id,
     'name': r.name,
     'type': r.type.name,
@@ -62,7 +62,7 @@ class ChatInboxSnapshot {
     if (r.peer case final p?) 'peer': {'id': p.id, 'name': p.name, 'avatar': p.avatarUrl},
   };
 
-  static ChatRoom? _roomFrom(dynamic json) {
+  static ChatRoom? roomFromJson(dynamic json) {
     if (json is! Map || json['id'] is! String || json['name'] is! String) return null;
     final peer = json['peer'];
     return ChatRoom(
@@ -88,24 +88,30 @@ class ChatInboxSnapshot {
     );
   }
 
-  static Map<String, Object?> _message(ChatMessage m) => {
+  static String _preview(ChatMessage m) => switch (chatShortText(m.content, m.createdAt)) {
+    final text when text.length > _maxPreview => text.substring(0, _maxPreview),
+    final text => text,
+  };
+
+  static Map<String, Object?> messageToJson(ChatMessage m, String text) => {
     'id': m.id,
-    'sender': {'id': m.sender.id, 'name': m.sender.name},
-    'text': switch (chatShortText(m.content, m.createdAt)) {
-      final text when text.length > _maxPreview => text.substring(0, _maxPreview),
-      final text => text,
-    },
+    'sender': {'id': m.sender.id, 'name': m.sender.name, 'avatar': ?m.sender.avatarUrl},
+    'text': text,
     'at': m.createdAt.millisecondsSinceEpoch,
     'system': m.isSystem,
   };
 
-  static ChatMessage? _messageFrom(String roomId, dynamic json) {
+  static ChatMessage? messageFromJson(String roomId, dynamic json) {
     if (json is! Map || json['id'] is! String || json['at'] is! int || json['sender'] is! Map) return null;
     final sender = json['sender'] as Map;
     return ChatMessage(
       id: json['id'] as String,
       roomId: roomId,
-      sender: ChatUser(id: sender['id'] as int, name: '${sender['name']}'),
+      sender: ChatUser(
+        id: sender['id'] as int,
+        name: '${sender['name']}',
+        avatarUrl: sender['avatar'] as String?,
+      ),
       content: '${json['text']}',
       createdAt: DateTime.fromMillisecondsSinceEpoch(json['at'] as int),
       isSystem: json['system'] == true,

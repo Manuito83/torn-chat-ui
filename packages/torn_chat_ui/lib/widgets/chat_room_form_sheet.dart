@@ -2,6 +2,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../models/chat_models.dart';
 import '../models/chat_room_form.dart';
+import '../models/chat_room_look.dart';
 import '../models/chat_rooms.dart';
 import '../providers/chat_player_rooms.dart';
 import 'chat_player_room_widgets.dart';
@@ -183,7 +184,7 @@ class _RoomFormSheetState extends State<_RoomFormSheet> {
                   message: 'Change icon',
                   child: InkResponse(
                     onTap: _sending ? null : _pickIcon,
-                    child: ChatRoomAvatar(room: preview, size: 52),
+                    child: ChatRoomAvatar(room: preview, size: 52, look: ChatRoomLook.none),
                   ),
                 ),
                 const SizedBox(width: 14),

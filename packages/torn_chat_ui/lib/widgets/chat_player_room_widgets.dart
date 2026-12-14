@@ -1,8 +1,10 @@
 import 'package:material_ui/material_ui.dart';
 
+import '../models/chat_kept_room.dart';
 import '../models/chat_models.dart';
 import '../models/chat_rooms.dart';
 import '../providers/chat_player_rooms.dart';
+import 'chat_kept_room_widgets.dart';
 import 'chat_room_form_sheet.dart';
 import 'chat_room_invite.dart';
 import 'chat_room_members_sheet.dart';
@@ -10,11 +12,12 @@ import 'chat_scope.dart';
 import 'chat_toast.dart';
 import 'chat_widgets.dart';
 
-/// Invitations and "removed" notices above the inbox
+/// Invitations and rooms gone
 class ChatRoomNotices extends StatelessWidget {
-  const ChatRoomNotices({super.key, required this.rooms});
+  const ChatRoomNotices({super.key, required this.rooms, this.showDeleted = true});
 
   final ChatPlayerRooms rooms;
+  final bool showDeleted;
 
   Future<void> _run(ChatRoom room, Future<ChatRoomError?> call, [String? done]) async {
     final error = await call;
@@ -29,7 +32,8 @@ class ChatRoomNotices extends StatelessWidget {
       builder: (context, _) {
         final invites = rooms.invites;
         final removals = rooms.removals;
-        if (invites.isEmpty && removals.isEmpty) return const SizedBox.shrink();
+        final deleted = showDeleted ? rooms.deleted : const <ChatKeptRoom>[];
+        if (invites.isEmpty && removals.isEmpty && deleted.isEmpty) return const SizedBox.shrink();
         final theme = Theme.of(context);
         final soft = theme.textTheme.bodySmall?.copyWith(color: theme.colorScheme.onSurfaceVariant);
         Widget card(List<Widget> children) => Container(
@@ -86,6 +90,7 @@ class ChatRoomNotices extends StatelessWidget {
                         ],
                 ),
               ]),
+            for (final kept in deleted) ChatDeletedRoomTile(key: ValueKey(kept.room.id), kept: kept),
             for (final removal in removals)
               card([
                 Row(

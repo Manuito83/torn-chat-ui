@@ -14,6 +14,7 @@ import '../providers/chat_controller.dart';
 import '../providers/chat_faction_events.dart';
 import '../providers/chat_faction_roster.dart';
 import '../providers/chat_image_store.dart';
+import '../providers/chat_kept_rooms.dart';
 import '../providers/chat_link_info.dart';
 import '../providers/chat_notepad.dart';
 import '../providers/chat_platform_host.dart';
@@ -21,6 +22,7 @@ import '../providers/chat_player_card.dart';
 import '../providers/chat_player_rooms.dart';
 import '../providers/chat_prefs.dart';
 import '../providers/chat_prefs_store.dart';
+import '../providers/chat_room_photos.dart';
 import '../providers/chat_stats_host.dart';
 import '../providers/chat_translate.dart';
 import 'chat_feature_slots.dart';
@@ -90,7 +92,9 @@ class ChatRuntime {
   late final ChatSource _source = createSource();
   late final TornChatApi api = TornChatApi(prefs, apiHost, playerCards, roster);
   late final ChatController controller = ChatController(_source, prefs, api, () => previews.busy, statsHost);
-  late final ChatPlayerRooms playerRooms = ChatPlayerRooms(_source, controller, prefs);
+  late final ChatPlayerRooms playerRooms = ChatPlayerRooms(_source, controller, prefs, keptRooms);
+  late final ChatKeptRooms keptRooms = ChatKeptRooms(_source, controller, prefs);
+  late final ChatRoomPhotos roomPhotos = ChatRoomPhotos();
   late final ChatTranslator translator = ChatTranslator();
   late final ChatNotepad notepad = ChatNotepad(
     _source,

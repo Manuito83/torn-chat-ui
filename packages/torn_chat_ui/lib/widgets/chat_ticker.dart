@@ -284,7 +284,7 @@ class _TickerCaptionState extends State<_TickerCaption> with SingleTickerProvide
     final accent = chatGroupColors(
       ChatRooms.group(m.roomId, widget.remoteRooms),
       theme.brightness,
-      chatHexColor(room.color),
+      chatHexColor(ChatScope.of(context).prefs.roomColor(room)),
     ).$1;
     final style = theme.textTheme.bodySmall?.copyWith(color: scheme.onInverseSurface, height: 1.25);
     final title = TextSpan(

@@ -96,6 +96,13 @@ class ChatRoomsSettingsPage extends StatelessWidget {
                 );
               },
             ),
+          if (runtime.playerRooms.enabled)
+            SwitchListTile(
+              title: const Text('Keep deleted rooms'),
+              subtitle: const Text('Their last messages stay on this phone until you remove them. Turning this off erases them'),
+              value: prefs.keepDeletedRooms,
+              onChanged: prefs.setKeepDeletedRooms,
+            ),
           const SizedBox(height: 8),
           const ChatSettingsHeading('Unread', description: 'What adds to the unread counts'),
           SwitchListTile(

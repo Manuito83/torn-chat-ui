@@ -493,6 +493,17 @@ void main() {
       expect(chat.unreadFor('company'), 3);
     });
 
+    test('player room messages add up without a count from Torn', () {
+      source.emit(const ChatUnreadEvent({'club1': 3}));
+      source.emit(ChatMessageEvent(at('p1', 'club1', 1)));
+      source.emit(ChatMessageEvent(at('p1', 'club1', 1)));
+      source.emit(ChatMessageEvent(at('p2', 'club1', 2)));
+      expect(chat.unreadFor('club1'), 5);
+
+      source.emit(const ChatUnreadEvent({'club1': 2}));
+      expect(chat.unreadFor('club1'), 2);
+    });
+
     test('peeked rooms are released one by one', () {
       source.emit(const ChatUnreadEvent({'faction': 2, 'company': 1}));
       source.calls.clear();
