@@ -4,6 +4,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:torn_chat_ui/models/chat_alerts.dart';
 import 'package:torn_chat_ui/models/chat_faction_events.dart';
 import 'package:torn_chat_ui/models/chat_models.dart';
+import 'package:torn_chat_ui/models/chat_rooms.dart';
 import 'package:torn_chat_ui/models/chat_saved.dart';
 import 'package:torn_chat_ui/providers/chat_api.dart';
 import 'package:torn_chat_ui/providers/chat_controller.dart';
@@ -88,6 +89,71 @@ void main() {
     expect(chat.roomById('dm:7').name, 'Charlie');
     source.emit(const ChatDmsEvent([ChatRoom(id: 'dm:7', name: 'Charles', type: ChatRoomType.dm)]));
     expect(chat.roomById('dm:7').name, 'Charles');
+  });
+
+  test('room lines replace themselves and never count', () {
+    ChatMessage line(String text) => ChatMessage(
+      id: 'e1',
+      roomId: 'abc1234',
+      sender: const ChatUser(id: 5, name: 'Alpha'),
+      content: text,
+      createdAt: chatNow.add(const Duration(minutes: 3)),
+      isSystem: true,
+    );
+    source.emit(const ChatRoomsEvent([ChatRoom(id: 'abc1234', name: 'Book club', type: ChatRoomType.custom)]));
+    load('abc1234', [at('a', 'abc1234', 1)]);
+    source.emit(ChatMessageEvent(line('Alpha joined'), roomLine: true));
+    source.emit(ChatMessageEvent(line('Alpha and Bravo joined'), roomLine: true));
+    expect(chat.messagesFor('abc1234').map((m) => m.content), [
+      at('a', 'abc1234', 1).content,
+      'Alpha and Bravo joined',
+    ]);
+    expect(chat.unreadFor('abc1234'), 0);
+    expect(chat.lastMessageIn('abc1234')?.id, 'a');
+  });
+
+  test('edited message', () {
+    load('faction', [at('a', 'faction', 1), at('b', 'faction', 2)]);
+    source.emit(const ChatMessageEditedEvent('faction', 'b', 'Removed by staff'));
+    expect(chat.messagesFor('faction').map((m) => m.content), [at('a', 'faction', 1).content, 'Removed by staff']);
+    expect(chat.lastMessageIn('faction')?.content, 'Removed by staff');
+    expect(chat.messagesFor('faction').last.createdAt, at('b', 'faction', 2).createdAt);
+  });
+
+  test('player rooms count together', () {
+    source.emit(
+      const ChatRoomsEvent([
+        faction,
+        ChatRoom(id: 'abc1234', name: 'Book club', type: ChatRoomType.custom),
+        ChatRoom(id: 'xyz5678', name: 'Traders', type: ChatRoomType.custom),
+        ChatRoom(id: 'qrs9012', name: 'Noise', type: ChatRoomType.custom),
+      ]),
+    );
+    source.emit(const ChatUnreadEvent({'faction': 1, 'abc1234': 2, 'xyz5678': 3, 'qrs9012': 9, 'left000': 4}));
+    prefs.setRoomState('qrs9012', ChatRoomState.hidden);
+    expect(chat.unreadGroups(), {'faction': 1, ChatRooms.other: 5});
+    expect(prefs.bubbleCounts(chat.unreadGroups()), {'faction': 1, ChatRooms.other: 5});
+    prefs.setBubbleRoom(ChatRooms.other, false);
+    expect(prefs.bubbleCounts(chat.unreadGroups()), {'faction': 1});
+  });
+
+  test('a new player room goes first until it has messages', () {
+    const club = ChatRoom(id: 'abc1234', name: 'Book club', type: ChatRoomType.custom);
+    ChatMessage line(String id, String room, int minute) => ChatMessage(
+      id: id,
+      roomId: room,
+      sender: const ChatUser(id: 7, name: 'Alpha'),
+      content: 'hi',
+      createdAt: DateTime(2026, 12, 15, 10, minute),
+    );
+    source.emit(const ChatRoomsEvent([faction, club]));
+    source.emit(ChatMessageEvent(line('m1', 'faction', 1)));
+    expect(chat.conversations.map((r) => r.id), ['faction', 'abc1234'], reason: 'not known yet');
+    source.emit(const ChatPeekEvent('abc1234', null));
+    expect(chat.conversations.map((r) => r.id), ['abc1234', 'faction']);
+    source.emit(ChatMessageEvent(line('m2', 'abc1234', 2)));
+    source.emit(ChatMessageEvent(line('m3', 'faction', 3)));
+    expect(chat.conversations.map((r) => r.id), ['faction', 'abc1234']);
   });
 
   test('inbox asks presence of its private chats once', () {

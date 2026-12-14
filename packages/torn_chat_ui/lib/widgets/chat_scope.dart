@@ -18,6 +18,7 @@ import '../providers/chat_link_info.dart';
 import '../providers/chat_notepad.dart';
 import '../providers/chat_platform_host.dart';
 import '../providers/chat_player_card.dart';
+import '../providers/chat_player_rooms.dart';
 import '../providers/chat_prefs.dart';
 import '../providers/chat_prefs_store.dart';
 import '../providers/chat_stats_host.dart';
@@ -89,6 +90,7 @@ class ChatRuntime {
   late final ChatSource _source = createSource();
   late final TornChatApi api = TornChatApi(prefs, apiHost, playerCards, roster);
   late final ChatController controller = ChatController(_source, prefs, api, () => previews.busy, statsHost);
+  late final ChatPlayerRooms playerRooms = ChatPlayerRooms(_source, controller, prefs);
   late final ChatTranslator translator = ChatTranslator();
   late final ChatNotepad notepad = ChatNotepad(
     _source,

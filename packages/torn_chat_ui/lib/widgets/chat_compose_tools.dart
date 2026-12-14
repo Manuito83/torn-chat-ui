@@ -16,6 +16,7 @@ import '../models/chat_template.dart';
 import '../models/chat_time.dart';
 import '../models/chat_wiki.dart';
 import '../providers/chat_controller.dart';
+import '../providers/chat_player_lookup.dart';
 import '../providers/chat_prefs.dart';
 import 'chat_bank_widgets.dart';
 import 'chat_help.dart';
@@ -222,8 +223,7 @@ class _ChatComposeToolsState extends State<ChatComposeTools> {
     setState(() => _picked = null);
     final chat = widget.chat;
     final query = text.trim();
-    if (chat == null || query.length < 2 || int.tryParse(query) != null) return;
-    if (chat.searchPlayers(query).length >= 3) return;
+    if (chat == null || !chatPlayerNeedsSearch(chat, query)) return;
     _searchTimer = Timer(const Duration(milliseconds: 400), () {
       _searched = query;
       chat.search(query);
@@ -232,13 +232,7 @@ class _ChatComposeToolsState extends State<ChatComposeTools> {
 
   List<ChatUser> _matches(String query) {
     final chat = widget.chat;
-    if (chat == null) return const [];
-    final found = chat.searchQuery == query ? chat.searchResults ?? const <ChatUser>[] : const <ChatUser>[];
-    final seen = <int>{};
-    return [
-      for (final user in [...chat.searchPlayers(query).map((p) => p.$1), ...found])
-        if (user.id > 0 && user.id != chat.myUserId && seen.add(user.id)) user,
-    ];
+    return chat == null ? const [] : chatPlayerMatches(chat, query);
   }
 
   Future<void> _pick(ChatUser user) async {

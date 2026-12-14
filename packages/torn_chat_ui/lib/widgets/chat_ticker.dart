@@ -281,7 +281,11 @@ class _TickerCaptionState extends State<_TickerCaption> with SingleTickerProvide
     final scheme = theme.colorScheme;
     final m = widget.alert.message;
     final room = widget.alert.demo ? ChatTickerDemo.roomOf(m.roomId) : widget.chat.roomById(m.roomId);
-    final accent = chatGroupColors(ChatRooms.group(m.roomId, widget.remoteRooms), theme.brightness).$1;
+    final accent = chatGroupColors(
+      ChatRooms.group(m.roomId, widget.remoteRooms),
+      theme.brightness,
+      chatHexColor(room.color),
+    ).$1;
     final style = theme.textTheme.bodySmall?.copyWith(color: scheme.onInverseSurface, height: 1.25);
     final title = TextSpan(
       children: [

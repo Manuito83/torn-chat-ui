@@ -649,7 +649,7 @@ class ChatTickerSettings extends StatelessWidget {
                 'Muted chats and ignored players stay out. @ means only when you are mentioned',
               ),
             ),
-            for (final group in prefs.tickerOptions)
+            for (final group in prefs.bubbleOptions)
               ChatGroupLevelRow(
                 group: group,
                 level: prefs.tickerLevel(group),
@@ -746,7 +746,7 @@ class ChatGlowSettings extends StatelessWidget {
             ),
           ),
           if (prefs.glowMode == ChatGlowMode.custom)
-            for (final group in prefs.tickerOptions)
+            for (final group in prefs.bubbleOptions)
               ChatGroupLevelRow(
                 group: group,
                 level: prefs.glowLevel(group),

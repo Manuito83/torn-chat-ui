@@ -286,7 +286,7 @@ class ChatImages {
 
   /// Anything unsure counts as public
   static bool closedRoom(ChatRoom? room) =>
-      room != null && (room.isDm || room.type == ChatRoomType.custom || room.id == 'faction' || room.id == 'company');
+      room != null && (room.isDm || room.inviteOnly || room.id == 'faction' || room.id == 'company');
 
   bool autoLoads(ChatLink link, ChatRoom? room, {bool trusted = false}) {
     if (!(trusted || closedRoom(room) ? _prefs.imagesPrivate : _prefs.imagesPublic)) return false;

@@ -377,6 +377,7 @@ class ChatSession {
     _windows.forget();
     _chat.backTo = null;
     runtime.roster.clear();
+    runtime.playerRooms.forgetAccount();
     runtime.api.companyCache = null;
     _onAccountWiped?.call();
     runtime.previews.forget();

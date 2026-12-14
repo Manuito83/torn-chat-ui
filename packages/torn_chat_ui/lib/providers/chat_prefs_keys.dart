@@ -8,6 +8,9 @@ extension ChatPrefsKeys on ChatPrefsStore {
   Future<List<String>> getNativeChatBubbleRooms() =>
       getStringList('pda_nativeChatBubbleRooms', <String>['faction', 'company', 'dm']);
   Future<void> setNativeChatBubbleRooms(List<String> value) => setStringList('pda_nativeChatBubbleRooms', value);
+  Future<bool> getNativeChatBubblePlayerRoomsAdded() => getBool('pda_nativeChatBubblePlayerRoomsAdded', false);
+  Future<void> setNativeChatBubblePlayerRoomsAdded(bool value) =>
+      setBool('pda_nativeChatBubblePlayerRoomsAdded', value);
   Future<bool> getNativeChatBubbleTotal() => getBool('pda_nativeChatBubbleTotal', false);
   Future<void> setNativeChatBubbleTotal(bool value) => setBool('pda_nativeChatBubbleTotal', value);
   Future<bool> getNativeChatEnterSendsHardware() => getBool('pda_nativeChatEnterSendsHardware', true);

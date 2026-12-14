@@ -54,6 +54,11 @@ class ChatInboxSnapshot {
     'icon': r.icon,
     if (r.emblemUrl case final url?) 'emblem': url,
     if (!r.reportTyping) 'reportTyping': false,
+    if (r.color case final color?) 'color': color,
+    if (r.description case final about?) 'description': about,
+    if (r.access case final access?) 'access': access.name,
+    if (r.memberCount case final count?) 'memberCount': count,
+    if (r.can.isNotEmpty) 'can': r.can,
     if (r.peer case final p?) 'peer': {'id': p.id, 'name': p.name, 'avatar': p.avatarUrl},
   };
 
@@ -72,6 +77,11 @@ class ChatInboxSnapshot {
       icon: json['icon'] as String?,
       emblemUrl: json['emblem'] as String?,
       reportTyping: json['reportTyping'] != false,
+      color: json['color'] as String?,
+      description: json['description'] as String?,
+      access: ChatRoomAccess.parse(json['access']),
+      memberCount: json['memberCount'] as int?,
+      can: [for (final c in json['can'] as List? ?? const []) '$c'],
       peer: peer is Map && peer['id'] is int
           ? ChatUser(id: peer['id'] as int, name: '${peer['name']}', avatarUrl: peer['avatar'] as String?)
           : null,

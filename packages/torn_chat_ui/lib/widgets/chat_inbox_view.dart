@@ -15,6 +15,8 @@ import 'chat_link_widgets.dart';
 import 'chat_list_reply.dart';
 import 'chat_motion.dart';
 import 'chat_notepad_widgets.dart';
+import 'chat_player_room_widgets.dart';
+import 'chat_room_browser.dart';
 import 'chat_scope.dart';
 import 'chat_slide_to_place.dart';
 import 'chat_widgets.dart';
@@ -61,7 +63,7 @@ class ChatInboxViewState extends State<ChatInboxView> {
     // Through the provider, held while entering
     context.watch<ChatController>();
     return ListenableBuilder(
-      listenable: _runtime.prefs,
+      listenable: Listenable.merge([_runtime.prefs, _runtime.playerRooms]),
       builder: (context, _) {
         final prefs = _runtime.prefs;
         final status = _statusMessage(chat);
@@ -70,7 +72,7 @@ class ChatInboxViewState extends State<ChatInboxView> {
             .toList();
         List<ChatRoom> placed(ChatGlobalsPlacement where) => [
           for (final id in prefs.bubbleOptions)
-            ...visible.where((r) => r.id == id && prefs.placementOf(id) == where),
+            ...visible.where((r) => ChatRooms.iconKey(r) == id && prefs.placementOf(id) == where),
         ];
         final top = placed(ChatGlobalsPlacement.top);
         final social = placed(ChatGlobalsPlacement.tab);
@@ -474,6 +476,12 @@ class ChatInboxViewState extends State<ChatInboxView> {
             label: const Text('Notepad'),
             onPressed: () => showChatNotepad(context),
           ),
+        if (widget.chat.ready && _runtime.playerRooms.enabled)
+          ActionChip(
+            avatar: const Icon(Icons.groups_rounded, size: 18),
+            label: const Text('Chat rooms'),
+            onPressed: () => showChatRoomBrowser(context, _open),
+          ),
       ],
     );
     final markAll = TextButton(onPressed: _markAllRead, child: const Text('Mark all as read'));
@@ -538,6 +546,7 @@ class ChatInboxViewState extends State<ChatInboxView> {
           return Column(
             children: [
               _filterRow(unread.length, chat.ready && chat.readable.isNotEmpty),
+              ChatRoomNotices(rooms: _runtime.playerRooms),
               if (!social && !unreadOnly)
                 ChatWaitingStrip(
                   chat: chat,

@@ -18,8 +18,11 @@ class ChatRooms {
   static const String travel = ChatRoom.travelId;
   static const String newPlayers = 'newplayers';
 
-  /// Ticker group for everything else
+  /// Player rooms and unknown ones
   static const String other = 'custom';
+
+  /// Player rooms share one icon
+  static String iconKey(ChatRoom room) => room.type == ChatRoomType.custom ? other : room.id;
 
   static const Map<String, String> labels = {
     'faction': 'Faction',
@@ -58,7 +61,7 @@ class ChatRooms {
       roomId.startsWith('dm:') ? 'dm' : (isKnown(roomId, remote) ? roomId : other);
 
   static String labelOf(String group, List<ChatRemoteRoom> remote) =>
-      labels[group] ?? remoteOf(group, remote)?.label ?? 'Other rooms';
+      labels[group] ?? remoteOf(group, remote)?.label ?? 'Chat rooms';
 
   /// Null for rooms Torn always lists
   static String? whenListed(String id, List<ChatRemoteRoom> remote) =>
@@ -82,20 +85,37 @@ class ChatRooms {
       if (id is! String || label is! String || id.trim().isEmpty || label.trim().isEmpty) continue;
       if (id == 'dm' || id == other || id.startsWith('dm:') || labels.containsKey(id)) continue;
       if (rooms.any((r) => r.id == id)) continue;
-      final color = e['color'];
-      rooms.add(
-        ChatRemoteRoom(
-          id,
-          label.trim(),
-          color is String && RegExp(r'^#[0-9a-fA-F]{6}$').hasMatch(color)
-              ? Color(0xFF000000 | int.parse(color.substring(1), radix: 16))
-              : null,
-        ),
-      );
+      rooms.add(ChatRemoteRoom(id, label.trim(), chatHexColor(e['color'])));
     }
     return rooms;
   }
 }
+
+/// Null unless "#rrggbb"
+Color? chatHexColor(Object? hex) => hex is String && RegExp(r'^#[0-9a-fA-F]{6}$').hasMatch(hex)
+    ? Color(0xFF000000 | int.parse(hex.substring(1), radix: 16))
+    : null;
+
+String chatRoomAccessName(ChatRoomAccess access) => switch (access) {
+  ChatRoomAccess.public => 'Public',
+  ChatRoomAccess.private => 'Private',
+  ChatRoomAccess.exclusive => 'Exclusive',
+};
+
+String chatRoomAccessHint(ChatRoomAccess access) => switch (access) {
+  ChatRoomAccess.public => 'Anyone can find and join this room',
+  ChatRoomAccess.private => 'Invitation only, any member can invite',
+  ChatRoomAccess.exclusive => 'Invitation only, only operators can invite',
+};
+
+String chatRoomAccessLabel(ChatRoomAccess access) => '${chatRoomAccessName(access)} room';
+
+String chatRoomMembersLabel(int count) => count == 1 ? '1 member' : '$count members';
+
+/// Line of the notice for a room I lost
+String chatRoomRemovalText(ChatPendingRoom removal) => removal.removedWhy == 'room_deleted'
+    ? '${removal.room.name} has been deleted'
+    : 'You have been removed from ${removal.room.name}';
 
 enum ChatRoomState { live, frozen, hidden }
 

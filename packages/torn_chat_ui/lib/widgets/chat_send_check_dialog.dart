@@ -10,7 +10,8 @@ Future<bool> checkChatSend(BuildContext context, String text, {required String? 
   final prefs = chat.prefs;
   final ownKey = chat.apiHost.ownApiKey;
   final risk = prefs.warnApiKey ? ChatSendCheck.keyRisk(text, ownKey: ownKey) : ChatKeyRisk.none;
-  final public = prefs.confirmPublic && ChatSendCheck.isPublic(roomId);
+  final public =
+      prefs.confirmPublic && ChatSendCheck.isPublic(roomId == null ? null : chat.controller.roomById(roomId));
   if (risk == ChatKeyRisk.none && !public) return SynchronousFuture(true);
   return _confirmChatSend(context, risk: risk, roomName: roomName);
 }

@@ -285,6 +285,15 @@ void main() {
   group('send check', () {
     const key = 'AbCd1234EfGh5678';
 
+    test('open player rooms are public, invite only ones are not', () {
+      const open = ChatRoom(id: 'abc1234', name: 'Open', type: ChatRoomType.custom);
+      const closed = ChatRoom(id: 'xyz5678', name: 'Closed', type: ChatRoomType.custom, access: ChatRoomAccess.exclusive);
+      expect(ChatSendCheck.isPublic(open), isTrue);
+      expect(ChatSendCheck.isPublic(closed), isFalse);
+      expect(ChatSendCheck.isPublic(const ChatRoom(id: 'trade', name: 'Trade')), isTrue);
+      expect(ChatSendCheck.isPublic(const ChatRoom(id: 'faction', name: 'Faction')), isFalse);
+    });
+
     test('keyRisk own vs similar', () {
       expect(ChatSendCheck.keyRisk('here $key ok', ownKey: key), ChatKeyRisk.own);
       expect(ChatSendCheck.keyRisk('x${key}x', ownKey: key), ChatKeyRisk.own);

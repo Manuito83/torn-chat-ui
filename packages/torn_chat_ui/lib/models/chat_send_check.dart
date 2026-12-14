@@ -1,3 +1,5 @@
+import 'chat_models.dart';
+
 enum ChatKeyRisk { none, similar, own }
 
 class ChatSendCheck {
@@ -7,7 +9,8 @@ class ChatSendCheck {
   static final RegExp _letter = RegExp(r'[A-Za-z]');
   static final RegExp _digit = RegExp(r'[0-9]');
 
-  static bool isPublic(String? roomId) => _publicRooms.contains(roomId);
+  static bool isPublic(ChatRoom? room) =>
+      room != null && (_publicRooms.contains(room.id) || (room.type == ChatRoomType.custom && !room.inviteOnly));
 
   static ChatKeyRisk keyRisk(String text, {String? ownKey}) {
     final key = ownKey?.trim() ?? '';

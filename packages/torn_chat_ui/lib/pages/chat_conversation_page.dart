@@ -30,6 +30,7 @@ import '../widgets/chat_next_unread.dart';
 import '../widgets/chat_note_widgets.dart';
 import '../widgets/chat_notepad_widgets.dart';
 import '../widgets/chat_player_card_widgets.dart';
+import '../widgets/chat_player_room_widgets.dart';
 import '../widgets/chat_reminder_widgets.dart';
 import '../widgets/chat_scope.dart';
 import '../widgets/chat_screen_route.dart';
@@ -529,7 +530,8 @@ class _ChatConversationPageState extends State<ChatConversationPage> {
       c.presenceRevision,
       c.searchQuery,
       c.searchResults,
-      (room.name, room.blockers.join(), room.isDm, room.emblemUrl, room.icon),
+      (room.name, room.blockers.join(), room.isDm, room.emblemUrl, room.icon, room.color),
+      (room.can.join(), room.description, room.access),
     );
   }
 
@@ -779,6 +781,7 @@ class _ChatConversationPageState extends State<ChatConversationPage> {
                       onPressed: _popOut,
                     ),
                 ],
+                ChatRoomBusyMark(roomId: room.id),
                 PopupMenuButton<VoidCallback>(
                   tooltip: 'More',
                   onSelected: (action) => action(),
@@ -820,6 +823,11 @@ class _ChatConversationPageState extends State<ChatConversationPage> {
                       ),
                     if (!room.isDm)
                       PopupMenuItem(value: () => showChatRoomFilter(context, room), child: const Text('Filter')),
+                    ...chatPlayerRoomMenu(
+                      context,
+                      room,
+                      () => widget.embedded ? widget.onBack?.call() : Navigator.maybePop(context),
+                    ),
                   ],
                 ),
               ],

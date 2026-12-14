@@ -39,6 +39,9 @@ class FakeChatSource implements ChatSource {
   bool available = true;
 
   @override
+  ChatRoomCalls roomCalls = const ChatRoomCalls();
+
+  @override
   Stream<ChatEvent> get events => _events.stream;
 
   @override

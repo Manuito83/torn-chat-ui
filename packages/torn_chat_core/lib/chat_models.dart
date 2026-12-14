@@ -49,9 +49,46 @@ class ChatMessage {
     this.state = ChatMessageState.sent,
     this.isLocal = false,
   });
+
+  ChatMessage withContent(String value) => _copy(content: value, state: state);
+
+  ChatMessage withState(ChatMessageState value) => _copy(content: content, state: value);
+
+  ChatMessage _copy({required String content, required ChatMessageState state}) => ChatMessage(
+    id: id,
+    reqId: reqId,
+    roomId: roomId,
+    sender: sender,
+    content: content,
+    createdAt: createdAt,
+    isSystem: isSystem,
+    state: state,
+    isLocal: isLocal,
+  );
 }
 
 enum ChatRoomType { official, custom, dm }
+
+enum ChatRoomAccess {
+  public,
+  private,
+  exclusive;
+
+  static ChatRoomAccess? parse(Object? value) => values.where((a) => a.name == value).firstOrNull;
+}
+
+/// Player room I am invited to or was removed from
+class ChatPendingRoom {
+  final ChatRoom room;
+  final ChatUser? invitedBy;
+
+  /// Null for an invitation, else kicked or room_deleted
+  final String? removedWhy;
+
+  const ChatPendingRoom(this.room, {this.invitedBy, this.removedWhy});
+
+  bool get isInvite => removedWhy == null;
+}
 
 /// Private chats use the id `dm:<userId>`
 class ChatRoom {
@@ -71,6 +108,16 @@ class ChatRoom {
 
   final bool reportTyping;
 
+  /// Torn's hex, only player rooms
+  final String? color;
+
+  final String? description;
+  final ChatRoomAccess? access;
+  final int? memberCount;
+
+  /// Torn's permissions: leave, invite, edit, kick
+  final List<String> can;
+
   const ChatRoom({
     required this.id,
     required this.name,
@@ -82,12 +129,20 @@ class ChatRoom {
     this.icon,
     this.emblemUrl,
     this.reportTyping = true,
+    this.color,
+    this.description,
+    this.access,
+    this.memberCount,
+    this.can = const [],
   });
 
   /// Contextual room while abroad
   static const String travelId = 'travelling';
 
   bool get isDm => type == ChatRoomType.dm;
+
+  /// Private or exclusive player room
+  bool get inviteOnly => type == ChatRoomType.custom && access != null && access != ChatRoomAccess.public;
 
   bool get canWrite => blockers.isEmpty;
 
@@ -122,6 +177,11 @@ class ChatRoom {
     icon: icon,
     emblemUrl: emblemUrl,
     reportTyping: reportTyping,
+    color: color,
+    description: description,
+    access: access,
+    memberCount: memberCount,
+    can: can,
   );
 
   static String dmId(int userId) => 'dm:$userId';
@@ -164,7 +224,8 @@ class ChatConnectionEvent extends ChatEvent {
 
 class ChatRoomsEvent extends ChatEvent {
   final List<ChatRoom> rooms;
-  const ChatRoomsEvent(this.rooms);
+  final List<ChatPendingRoom> pending;
+  const ChatRoomsEvent(this.rooms, {this.pending = const []});
 }
 
 class ChatDmsEvent extends ChatEvent {
@@ -280,13 +341,23 @@ class ChatHistoryEvent extends ChatEvent {
 class ChatMessageEvent extends ChatEvent {
   final ChatMessage message;
   final int? unread;
-  const ChatMessageEvent(this.message, {this.unread});
+
+  /// Joins, leaves and the like, resent when they grow
+  final bool roomLine;
+  const ChatMessageEvent(this.message, {this.unread, this.roomLine = false});
 }
 
 class ChatMessageDeletedEvent extends ChatEvent {
   final String roomId;
   final String messageId;
   const ChatMessageDeletedEvent(this.roomId, this.messageId);
+}
+
+class ChatMessageEditedEvent extends ChatEvent {
+  final String roomId;
+  final String messageId;
+  final String content;
+  const ChatMessageEditedEvent(this.roomId, this.messageId, this.content);
 }
 
 class ChatTypingEvent extends ChatEvent {

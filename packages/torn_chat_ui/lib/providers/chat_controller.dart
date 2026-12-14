@@ -160,6 +160,18 @@ class ChatController extends ChangeNotifier {
   List<ChatRoom> _rooms = _defaultRooms;
   List<ChatRoom> get rooms => _rooms;
 
+  List<ChatPendingRoom> _pendingRooms = const [];
+  List<ChatPendingRoom> get pendingRooms => _pendingRooms;
+
+  void dropPendingRoom(String roomId) {
+    if (!_pendingRooms.any((p) => p.room.id == roomId)) return;
+    _pendingRooms = [
+      for (final p in _pendingRooms)
+        if (p.room.id != roomId) p,
+    ];
+    notifyListeners();
+  }
+
   final Map<String, String> _emblems = {};
 
   void setEmblem(String roomId, String? url) {
@@ -432,6 +444,7 @@ class ChatController extends ChangeNotifier {
   Timer? _settleTimer;
   Timer? _settleCapTimer;
   final Set<String> _awaitingPeek = {};
+  final Set<String> _blank = {};
   Timer? _saveTimer;
 
   void Function(String json)? onInboxChanged;
@@ -532,7 +545,10 @@ class ChatController extends ChangeNotifier {
     final all = [..._rooms, ..._privateChats];
     if (_draftDm != null && !all.any((d) => d.id == _draftDm!.id)) all.add(_draftDm!);
     final order = {for (var i = 0; i < all.length; i++) all[i].id: i};
+    // Player rooms still without messages
+    bool unused(ChatRoom r) => r.type == ChatRoomType.custom && _last[r.id] == null && _blank.contains(r.id);
     all.sort((a, b) {
+      if (unused(a) != unused(b)) return unused(a) ? -1 : 1;
       final ta = _last[a.id]?.createdAt;
       final tb = _last[b.id]?.createdAt;
       if (ta != null && tb != null && ta != tb) return tb.compareTo(ta);
@@ -587,7 +603,7 @@ class ChatController extends ChangeNotifier {
       switch (event) {
         case ChatHistoryEvent():
           return _releaseOrder();
-        case ChatMessageEvent(:final message):
+        case ChatMessageEvent(:final message, roomLine: false):
           // Live line rises inside the held order
           _heldOrder = [message.roomId, ...held.where((r) => r != message.roomId)];
         case ChatPeekEvent():
@@ -757,9 +773,13 @@ class ChatController extends ChangeNotifier {
     for (final id in {..._unread.keys, ..._prefs.markedUnread, ..._neverRead}) {
       final count = unreadShown(id).$1;
       if (count <= 0 || !countsUnread(id)) continue;
-      final key = id.startsWith('dm:') ? 'dm' : id;
+      final key = ChatRooms.group(id, _prefs.remoteRooms);
+      final counted = _listed.contains(id) && _prefs.roomState(id) == ChatRoomState.live;
+      if (key == ChatRooms.other && !counted) continue;
       groups[key] = (groups[key] ?? 0) + count;
     }
+    final invites = _prefs.playerRoomsOn ? _pendingRooms.where((p) => p.isInvite).length : 0;
+    if (invites > 0) groups[ChatRooms.other] = (groups[ChatRooms.other] ?? 0) + invites;
     return groups;
   }
 
@@ -1508,18 +1528,7 @@ class ChatController extends ChangeNotifier {
     if (list == null) return;
     _messages[roomId] = [
       for (final m in list)
-        if (m.reqId == reqId && m.state == ChatMessageState.pending)
-          ChatMessage(
-            id: m.id,
-            reqId: m.reqId,
-            roomId: m.roomId,
-            sender: m.sender,
-            content: m.content,
-            createdAt: m.createdAt,
-            state: state,
-          )
-        else
-          m,
+        if (m.reqId == reqId && m.state == ChatMessageState.pending) m.withState(state) else m,
     ];
     notifyListeners();
   }
@@ -1636,6 +1645,7 @@ class ChatController extends ChangeNotifier {
         if (back && event.reconnected) _reopen();
       case ChatRoomsEvent():
         if (event.rooms.isEmpty) break;
+        _pendingRooms = event.pending;
         _prefs.noteRooms([
           for (final r in event.rooms)
             if (r.type == ChatRoomType.official) r.id,
@@ -1696,6 +1706,7 @@ class ChatController extends ChangeNotifier {
           _unread[event.roomId!] = event.unread ?? 0;
         }
       case ChatPeekEvent():
+        event.last == null ? _blank.add(event.roomId) : _blank.remove(event.roomId);
         _noteLast(event.roomId, event.last);
       case ChatPresenceEvent():
         _presence.addAll(event.users);
@@ -1712,7 +1723,7 @@ class ChatController extends ChangeNotifier {
       case ChatHistoryEvent():
         _mergeHistory(event);
       case ChatMessageEvent():
-        _addLive(event.message, event.unread);
+        event.roomLine ? _addRoomLine(event.message) : _addLive(event.message, event.unread);
       case ChatMessageDeletedEvent():
         final list = _messages[event.roomId];
         if (list != null) _messages[event.roomId] = list.where((m) => m.id != event.messageId).toList();
@@ -1720,6 +1731,11 @@ class ChatController extends ChangeNotifier {
           final previous = _messages[event.roomId]?.lastOrNull;
           previous == null ? _last.remove(event.roomId) : _last[event.roomId] = previous;
         }
+      case ChatMessageEditedEvent():
+        ChatMessage edit(ChatMessage m) => m.id == event.messageId ? m.withContent(event.content) : m;
+        _matches.remove(event.messageId);
+        if (_messages[event.roomId] case final list?) _messages[event.roomId] = list.map(edit).toList();
+        if (_last[event.roomId] case final last?) _last[event.roomId] = edit(last);
       case ChatTypingEvent():
         _setTyping(event.roomId, event.users);
     }
@@ -1835,6 +1851,17 @@ class ChatController extends ChangeNotifier {
     if (typing != null) _typing[roomId] = typing.where((u) => u.id != message.sender.id).toList();
   }
 
+  // Never unread, never moves the inbox
+  void _addRoomLine(ChatMessage line) {
+    final roomId = line.roomId;
+    final list = messagesFor(roomId);
+    _matches.remove(line.id);
+    if (_last[roomId]?.id == line.id) _last[roomId] = line;
+    _messages[roomId] = list.any((m) => m.id == line.id)
+        ? [for (final m in list) m.id == line.id ? line : m]
+        : [...list, line];
+  }
+
   void _checkAlert(ChatMessage message) {
     final roomId = message.roomId;
     if (_prefs.isFrozen(roomId)) return;
@@ -1883,6 +1910,7 @@ class ChatController extends ChangeNotifier {
     _alerts.clear();
     _rooms = _defaultRooms;
     _listed = {};
+    _pendingRooms = const [];
     _emblems.clear();
     _dms = const [];
     _dmsLoaded = false;
@@ -1906,6 +1934,7 @@ class ChatController extends ChangeNotifier {
     _watchPagesAsked.clear();
     _olderAsked.clear();
     _last.clear();
+    _blank.clear();
     _dropInbox();
     _unread = {};
     _openUnread.clear();

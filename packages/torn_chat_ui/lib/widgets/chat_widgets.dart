@@ -32,6 +32,7 @@ import 'chat_link_widgets.dart';
 import 'chat_loading_phrases.dart';
 import 'chat_motion.dart';
 import 'chat_price_check_widgets.dart';
+import 'chat_room_icon.dart';
 import 'chat_scope.dart';
 import 'chat_toast.dart';
 import 'chat_wiki_widgets.dart';
@@ -1522,6 +1523,7 @@ IconData chatRoomIcon(String roomId, [String? glyph]) {
     if (type != null) return type;
   }
   if (roomId == ChatRooms.travel) return Icons.flight_rounded;
+  if (roomId == ChatRooms.other) return Icons.groups_rounded;
   if (const {'faction', 'company', 'dm', ChatRooms.newPlayers, 'hospital', 'jail'}.contains(roomId)) glyph = null;
   switch (glyph) {
     case 'globe':
@@ -1570,7 +1572,7 @@ class ChatRoomGlyph extends StatelessWidget {
   });
 
   ChatRoomGlyph.of(ChatRoom room, {super.key, this.size = 24, this.color, this.fallback})
-    : roomId = room.id,
+    : roomId = ChatRooms.iconKey(room),
       glyph = room.icon,
       emblemUrl = room.emblemUrl;
 
@@ -1613,17 +1615,20 @@ class ChatRoomAvatar extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     if (room.peer != null) return ChatAvatar(user: room.peer!, size: size);
-    final scheme = Theme.of(context).colorScheme;
+    final theme = Theme.of(context);
+    final scheme = theme.colorScheme;
+    final own = chatHexColor(room.color);
+    final (fill, ink) = own == null
+        ? (scheme.secondaryContainer, scheme.onSecondaryContainer)
+        : chatGroupColors(ChatRooms.other, theme.brightness, own);
     final disc = Container(
       width: size,
       height: size,
       alignment: Alignment.center,
-      decoration: BoxDecoration(color: scheme.secondaryContainer, shape: BoxShape.circle),
-      child: Icon(
-        room.isDm ? Icons.person_rounded : chatRoomIcon(room.id, room.icon),
-        size: size * 0.5,
-        color: scheme.onSecondaryContainer,
-      ),
+      decoration: BoxDecoration(color: fill, shape: BoxShape.circle),
+      child: room.type == ChatRoomType.custom
+          ? ChatRoomIcon(icon: room.icon, size: size * 0.5, color: ink)
+          : Icon(room.isDm ? Icons.person_rounded : chatRoomIcon(room.id, room.icon), size: size * 0.5, color: ink),
     );
     final flag = chatTravelFlag(room);
     if (flag != null) {
@@ -1659,9 +1664,9 @@ class ChatRoomAvatar extends StatelessWidget {
   }
 }
 
-(Color, Color) chatGroupColors(String group, Brightness brightness) {
+(Color, Color) chatGroupColors(String group, Brightness brightness, [Color? roomColor]) {
   final dark = brightness == Brightness.dark;
-  final own = ChatRooms.remoteOf(group, chatRuntime().prefs.remoteRooms)?.color;
+  final own = roomColor ?? ChatRooms.remoteOf(group, chatRuntime().prefs.remoteRooms)?.color;
   if (own != null) {
     return (own, ThemeData.estimateBrightnessForColor(own) == Brightness.dark ? Colors.white : Colors.black);
   }
@@ -1885,8 +1890,9 @@ class ChatConversationTile extends StatelessWidget {
       if (awayLine != null) return awayLine!;
       if (m == null) return room.isDm ? 'Private chat' : 'Tap to read';
       final content = chatShortText(m.content, m.createdAt, clock: clock.clock);
+      if (!room.isDm && m.isSystem) return text(content);
       if (myUserId != null && m.sender.id == myUserId) return 'You: ${text(content)}';
-      if (!room.isDm && !m.isSystem) {
+      if (!room.isDm) {
         return '${prefs.displayName(m.sender.id, m.sender.name)}: ${text(content)}';
       }
       return text(content);

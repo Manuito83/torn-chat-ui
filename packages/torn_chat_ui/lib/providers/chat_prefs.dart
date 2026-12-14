@@ -103,9 +103,14 @@ class ChatPrefs extends ChangeNotifier {
   static const int maxQuickReplies = 20;
 
   List<ChatRemoteRoom> remoteRooms = const [];
-  List<String> get bubbleOptions => ChatRooms.groups(remoteRooms);
-  List<String> get placedRooms => ['faction', 'company', ChatRooms.travel, for (final r in remoteRooms) r.id];
-  List<String> get tickerOptions => [...bubbleOptions, ChatRooms.other];
+  List<String> get bubbleOptions => [...ChatRooms.groups(remoteRooms), ChatRooms.other];
+  List<String> get placedRooms => [
+    'faction',
+    'company',
+    ChatRooms.travel,
+    for (final r in remoteRooms) r.id,
+    ChatRooms.other,
+  ];
 
   /// Zero is until dismissed
   static const List<int> tickerSecondsOptions = [4, 6, 10, 0];
@@ -119,7 +124,7 @@ class ChatPrefs extends ChangeNotifier {
   static const int maxListReplyCount = 20;
 
   bool inAppEnabled = true;
-  Set<String> bubbleRooms = {'faction', 'company', 'dm'};
+  Set<String> bubbleRooms = {'faction', 'company', 'dm', ChatRooms.other};
   bool bubbleTotal = false;
   List<String> pinned = [];
   Set<String> hiddenRooms = {};
@@ -359,6 +364,12 @@ class ChatPrefs extends ChangeNotifier {
   Future<void> load() async {
     inAppEnabled = await store.getNativeChatEnabled();
     bubbleRooms = (await store.getNativeChatBubbleRooms()).toSet();
+    // Player rooms count by default, added once
+    if (!await store.getNativeChatBubblePlayerRoomsAdded()) {
+      bubbleRooms.add(ChatRooms.other);
+      store.setNativeChatBubbleRooms(bubbleRooms.toList());
+      store.setNativeChatBubblePlayerRoomsAdded(true);
+    }
     bubbleTotal = await store.getNativeChatBubbleTotal();
     pinned = await store.getNativeChatPinned();
     hiddenRooms = (await store.getNativeChatHiddenRooms()).toSet();
@@ -1060,6 +1071,26 @@ class ChatPrefs extends ChangeNotifier {
 
   void setTesters(String raw) {
     testers = {for (final part in raw.split(',')) ?int.tryParse(part.trim())};
+    notifyListeners();
+  }
+
+  /// Off leaves only rooms already joined
+  bool playerRoomsOn = true;
+
+  void setPlayerRoomsOn(bool on) {
+    if (on == playerRoomsOn) return;
+    playerRoomsOn = on;
+    notifyListeners();
+  }
+
+  /// Room ids pinned on the explorer
+  List<String> featuredRooms = const [];
+
+  void setFeaturedRooms(String raw) {
+    featuredRooms = [
+      for (final part in raw.split(','))
+        if (part.trim().isNotEmpty) part.trim(),
+    ];
     notifyListeners();
   }
 

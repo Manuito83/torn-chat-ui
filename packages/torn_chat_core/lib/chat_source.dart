@@ -1,5 +1,6 @@
 import 'package:torn_chat_core/chat_models.dart';
 import 'package:torn_chat_core/chat_notepad.dart';
+import 'package:torn_chat_core/chat_room_calls.dart';
 
 abstract class ChatSource {
   bool get available;
@@ -59,6 +60,8 @@ abstract class ChatSource {
   Future<bool> deleteNote(String id);
 
   Future<bool> selectNote(String id);
+
+  ChatRoomCalls get roomCalls => const ChatRoomCalls();
 
   /// For a lost session
   Future<void> reconnect();

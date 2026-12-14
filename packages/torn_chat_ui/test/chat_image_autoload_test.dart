@@ -24,7 +24,8 @@ void main() {
   const dm = ChatRoom(id: 'dm:42', name: 'Alpha', type: ChatRoomType.dm);
   const faction = ChatRoom(id: 'faction', name: 'Faction');
   const company = ChatRoom(id: 'company', name: 'Company');
-  const friends = ChatRoom(id: '1234', name: 'Friends', type: ChatRoomType.custom);
+  const friends = ChatRoom(id: '1234', name: 'Friends', type: ChatRoomType.custom, access: ChatRoomAccess.private);
+  const open = ChatRoom(id: '5678', name: 'Open', type: ChatRoomType.custom);
   const global = ChatRoom(id: 'global', name: 'Global');
   const unknown = ChatRoom(id: 'somethingnew', name: 'New');
 
@@ -38,7 +39,7 @@ void main() {
   group('rooms', () {
     test('closed rooms', () {
       expect([dm, faction, company, friends].map(ChatImages.closedRoom), everyElement(isTrue));
-      expect([global, unknown, null].map(ChatImages.closedRoom), everyElement(isFalse));
+      expect([global, unknown, open, null].map(ChatImages.closedRoom), everyElement(isFalse));
     });
   });
 
