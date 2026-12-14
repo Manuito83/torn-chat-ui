@@ -1827,6 +1827,7 @@ class ChatConversationTile extends StatelessWidget {
     this.online,
     this.actions = const {},
     this.dot = false,
+    this.unused = false,
     this.more = false,
     this.expanded = false,
     this.hidePreview = false,
@@ -1849,6 +1850,9 @@ class ChatConversationTile extends StatelessWidget {
 
   /// Older messages may not be loaded
   final bool more;
+
+  /// Nobody wrote there yet
+  final bool unused;
 
   /// No count, Torn never marks it read
   final bool dot;
@@ -1888,7 +1892,7 @@ class ChatConversationTile extends StatelessWidget {
     ], isDm: room.isDm);
     String preview([String Function(String) text = ChatFormat.plain]) {
       if (awayLine != null) return awayLine!;
-      if (m == null) return room.isDm ? 'Private chat' : 'Tap to read';
+      if (m == null) return room.isDm ? 'Private chat' : (unused ? 'No messages yet' : 'Tap to read');
       final content = chatShortText(m.content, m.createdAt, clock: clock.clock);
       if (!room.isDm && m.isSystem) return text(content);
       if (myUserId != null && m.sender.id == myUserId) return 'You: ${text(content)}';

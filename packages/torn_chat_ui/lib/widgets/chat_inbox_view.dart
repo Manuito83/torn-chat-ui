@@ -267,6 +267,7 @@ class ChatInboxViewState extends State<ChatInboxView> {
       child: ChatConversationTile(
         room: room,
         last: chat.lastMessageIn(room.id),
+        unused: chat.isUnused(room),
         unread: dot ? unreadCount : unread,
         more: more,
         dot: dot,
@@ -473,18 +474,22 @@ class ChatInboxViewState extends State<ChatInboxView> {
         if (widget.chat.ready && prefs.notepad)
           ActionChip(
             avatar: const Icon(Icons.sticky_note_2_outlined, size: 18),
-            label: const Text('Notepad'),
+            label: const Text('Notes'),
             onPressed: () => showChatNotepad(context),
           ),
         if (widget.chat.ready && _runtime.playerRooms.enabled)
           ActionChip(
             avatar: const Icon(Icons.groups_rounded, size: 18),
-            label: const Text('Chat rooms'),
+            label: const Text('Rooms'),
             onPressed: () => showChatRoomBrowser(context, _open),
           ),
       ],
     );
-    final markAll = TextButton(onPressed: _markAllRead, child: const Text('Mark all as read'));
+    final markAll = IconButton(
+      icon: const Icon(Icons.done_all_rounded),
+      tooltip: 'Mark all as read',
+      onPressed: _markAllRead,
+    );
     final stacked = chatLargeText(MediaQuery.textScalerOf(context));
     return Padding(
       padding: const EdgeInsets.fromLTRB(12, 4, 12, 0),

@@ -540,15 +540,16 @@ class ChatController extends ChangeNotifier {
   int _generation = 0;
   bool _disposed = false;
 
+  /// Player rooms still without messages
+  bool isUnused(ChatRoom r) => r.type == ChatRoomType.custom && _last[r.id] == null && _blank.contains(r.id);
+
   /// Most recent activity first
   List<ChatRoom> get conversations {
     final all = [..._rooms, ..._privateChats];
     if (_draftDm != null && !all.any((d) => d.id == _draftDm!.id)) all.add(_draftDm!);
     final order = {for (var i = 0; i < all.length; i++) all[i].id: i};
-    // Player rooms still without messages
-    bool unused(ChatRoom r) => r.type == ChatRoomType.custom && _last[r.id] == null && _blank.contains(r.id);
     all.sort((a, b) {
-      if (unused(a) != unused(b)) return unused(a) ? -1 : 1;
+      if (isUnused(a) != isUnused(b)) return isUnused(a) ? -1 : 1;
       final ta = _last[a.id]?.createdAt;
       final tb = _last[b.id]?.createdAt;
       if (ta != null && tb != null && ta != tb) return tb.compareTo(ta);
