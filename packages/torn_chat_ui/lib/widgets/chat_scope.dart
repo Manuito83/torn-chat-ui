@@ -12,6 +12,7 @@ import '../providers/chat_api.dart';
 import '../providers/chat_api_host.dart';
 import '../providers/chat_controller.dart';
 import '../providers/chat_faction_events.dart';
+import '../providers/chat_faction_headlines.dart';
 import '../providers/chat_faction_roster.dart';
 import '../providers/chat_image_store.dart';
 import '../providers/chat_kept_rooms.dart';
@@ -102,6 +103,7 @@ class ChatRuntime {
     writeCache: _prefsStore.setNativeChatNotesCache,
   );
   late final ChatFactionEvents factionEvents = ChatFactionEvents(controller, prefs, apiHost);
+  late final ChatFactionHeadlines factionHeadlines = ChatFactionHeadlines(controller, prefs, apiHost);
   late final ChatPlayerCards playerCards = ChatPlayerCards(apiHost);
   late final ChatLinkPreviews previews = ChatLinkPreviews(apiHost, playerCards, statsHost);
   late final ChatImages images = ChatImages(prefs, previews);

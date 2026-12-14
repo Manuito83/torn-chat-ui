@@ -315,6 +315,15 @@ const chatHelp = <ChatHelpEntry>[
     actions: {'wiki'},
   ),
   ChatHelpEntry(
+    ChatHelpGroup.writing,
+    Icons.forum_outlined,
+    'Forum search',
+    'The Forum chip or /forum and some words searches Torn\'s forums. Tap a result to read the thread here, or add '
+        'its link to your message. Forum posts in a player card lists what they wrote',
+    spots: {ChatHelpSpot.quick},
+    actions: {'forum'},
+  ),
+  ChatHelpEntry(
     ChatHelpGroup.start,
     Icons.person_search_outlined,
     'Player card',
@@ -606,6 +615,14 @@ const chatHelp = <ChatHelpEntry>[
     'Faction news',
     'Joins, leaves, chain and war news can show in the faction chat, grouped in one line. Turn on Faction events '
         'in chat in Chat settings > Faction room. It needs an API key with faction access',
+  ),
+  ChatHelpEntry(
+    ChatHelpGroup.rooms,
+    Icons.campaign_outlined,
+    'Faction headlines',
+    'Your faction\'s announcements show above the faction chat, urgent ones in red. Tap the line to see them all, '
+        'and the cross to hide one. Turn them off, or keep only the urgent ones, in Chat settings > Faction room. '
+        'It needs an API key with faction access',
   ),
   ChatHelpEntry(
     ChatHelpGroup.alerts,

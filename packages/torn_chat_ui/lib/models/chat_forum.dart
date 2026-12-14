@@ -99,14 +99,26 @@ class ChatForumPage {
   const ChatForumPage(this.posts, {required this.hasNext});
 
   static ChatForumPage? fromJson(dynamic json) {
-    if (json is! Map || json['posts'] is! List) return null;
-    final meta = json['_metadata'] is Map ? json['_metadata'] as Map : const {};
-    final links = meta['links'] is Map ? meta['links'] as Map : const {};
+    final list = chatForumRows(json, 'posts');
+    if (list == null) return null;
     return ChatForumPage(
-      (json['posts'] as List).map(ChatForumPost.fromJson).whereType<ChatForumPost>().toList(),
-      hasNext: links['next'] is String && (links['next'] as String).isNotEmpty,
+      list.rows.map(ChatForumPost.fromJson).whereType<ChatForumPost>().toList(),
+      hasNext: list.next != null,
     );
   }
+}
+
+/// Rows under [key], with the next link
+({List<Object?> rows, String? next, int? total})? chatForumRows(Object? json, String key) {
+  if (json is! Map || json[key] is! List) return null;
+  final meta = json['_metadata'] is Map ? json['_metadata'] as Map : const {};
+  final links = meta['links'] is Map ? meta['links'] as Map : const {};
+  final next = links['next'];
+  return (
+    rows: json[key] as List,
+    next: next is String && next.isNotEmpty ? next : null,
+    total: meta['total'] is int ? meta['total'] as int : null,
+  );
 }
 
 typedef ChatForumFind = ({ChatForumPost? post, int? number, bool failed});
@@ -173,16 +185,6 @@ class ChatForum {
     return start <= 0 ? 0 : start - start % pageSize;
   }
 
-  static final Uri _torn = Uri.parse('https://www.torn.com/');
-
-  // Relative to Torn, http(s) only
-  static String? _web(String? raw) {
-    final uri = Uri.tryParse(raw?.trim() ?? '');
-    if (uri == null || (uri.hasScheme && uri.scheme != 'https' && uri.scheme != 'http')) return null;
-    if (!uri.hasScheme && (uri.path.isEmpty && !uri.hasQuery && !uri.hasFragment)) return null;
-    return uri.hasScheme ? '$uri' : '${_torn.resolveUri(uri)}';
-  }
-
   static final RegExp _color = RegExp(r'(?:^|;)\s*color\s*:\s*#([0-9a-f]{6}|[0-9a-f]{3})\b', caseSensitive: false);
 
   static int? colorOf(String? style) {
@@ -247,7 +249,7 @@ class ChatForum {
         case 'style' || 'script' || 'noscript' || 'template':
           return;
         case 'img':
-          final src = _web(node.attributes['src']);
+          final src = tornWebUrl(node.attributes['src']);
           if (src == null) return;
           flush();
           blocks.add(
@@ -277,7 +279,7 @@ class ChatForum {
         case 'span' || 'font':
           children(withColor: colorOf(node.attributes['style']));
         case 'a':
-          children(toLink: _web(node.attributes['href']));
+          children(toLink: tornWebUrl(node.attributes['href']));
         default:
           children();
       }

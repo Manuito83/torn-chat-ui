@@ -121,6 +121,7 @@ class FakeChatApiHost extends ChatApiHost {
   ({Map<String, dynamic>? data, int? errorId}) profile = (data: null, errorId: null);
   ({Map<String, dynamic>? data, int? errorId}) bazaar = (data: null, errorId: null);
   Map<String, dynamic>? tornV2;
+  Map<String, String>? lastQuery;
   ChatItemCatalog? catalog;
   List<ChatFactionMember>? members;
   ({List<ChatFactionNewsItem>? news, int? errorId}) news = (news: null, errorId: null);
@@ -152,6 +153,7 @@ class FakeChatApiHost extends ChatApiHost {
     bool keepError = false,
   }) async {
     calls.add('tornV2 $path${selections == null ? '' : '?$selections'}');
+    lastQuery = query;
     return tornV2;
   }
 

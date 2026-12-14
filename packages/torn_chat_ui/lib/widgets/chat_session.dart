@@ -135,6 +135,7 @@ class ChatSession {
     _platform.notificationTaps.listen(_onNotificationTap);
     _onStarted?.call();
     chatRuntime().factionEvents.start();
+    chatRuntime().factionHeadlines.start();
     _lifecycle ??= AppLifecycleListener(
       onResume: () {
         _chat.resumed();
@@ -465,12 +466,14 @@ class ChatSession {
       _syncPush();
       _onStarted?.call();
       chatRuntime().factionEvents.start();
+      chatRuntime().factionHeadlines.start();
       _syncRun();
     } else {
       _platform.setPushRules('');
       _syncRun();
       _onStopped?.call();
       chatRuntime().factionEvents.stop();
+      chatRuntime().factionHeadlines.stop();
       _windows.closeLinkWindow();
       _windows.leaveScreens();
     }

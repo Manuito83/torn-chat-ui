@@ -8,6 +8,16 @@ import 'chat_html_text.dart';
 
 const String chatAttackUrl = 'https://www.torn.com/page.php?sid=attack&user2ID=';
 
+final Uri _tornHome = Uri.parse('https://www.torn.com/');
+
+/// Relative to Torn, http(s) only
+String? tornWebUrl(String? raw) {
+  final uri = Uri.tryParse(raw?.trim() ?? '');
+  if (uri == null || (uri.hasScheme && uri.scheme != 'https' && uri.scheme != 'http')) return null;
+  if (!uri.hasScheme && (uri.path.isEmpty && !uri.hasQuery && !uri.hasFragment)) return null;
+  return uri.hasScheme ? '$uri' : '${_tornHome.resolveUri(uri)}';
+}
+
 /// Query and #fragment params, lower case keys
 Map<String, String> tornLinkParams(Uri uri) {
   final params = <String, String>{};

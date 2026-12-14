@@ -289,6 +289,13 @@ extension ChatPrefsKeys on ChatPrefsStore {
   Future<void> setNativeChatFactionEvents(bool value) => setBool('pda_nativeChatFactionEvents', value);
   Future<bool> getNativeChatFactionEventsDenied() => getBool('pda_nativeChatFactionEventsDenied', false);
   Future<void> setNativeChatFactionEventsDenied(bool value) => setBool('pda_nativeChatFactionEventsDenied', value);
+  Future<bool> getNativeChatFactionHeadlines() => getBool('pda_nativeChatFactionHeadlines', true);
+  Future<void> setNativeChatFactionHeadlines(bool value) => setBool('pda_nativeChatFactionHeadlines', value);
+  Future<bool> getNativeChatHeadlinesUrgentOnly() => getBool('pda_nativeChatHeadlinesUrgentOnly', false);
+  Future<void> setNativeChatHeadlinesUrgentOnly(bool value) => setBool('pda_nativeChatHeadlinesUrgentOnly', value);
+  Future<List<String>> getNativeChatClosedHeadlines() => getStringList('pda_nativeChatClosedHeadlines', <String>[]);
+  Future<void> setNativeChatClosedHeadlines(List<String> value) =>
+      setStringList('pda_nativeChatClosedHeadlines', value);
   Future<String> getNativeChatPinnedMessages() => getString('pda_nativeChatPinnedMessages', '{}');
   Future<void> setNativeChatPinnedMessages(String value) => setString('pda_nativeChatPinnedMessages', value);
   Future<bool> getNativeChatIntroSeen() => getBool('pda_nativeChatIntroSeen', false);

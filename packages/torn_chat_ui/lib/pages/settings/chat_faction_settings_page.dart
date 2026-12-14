@@ -23,6 +23,26 @@ class ChatFactionSettingsPage extends StatelessWidget {
             onChanged: prefs.setFactionBanker,
           ),
           ChatFactionEventsSetting(prefs: prefs),
+          ListenableBuilder(
+            listenable: chat.factionHeadlines,
+            builder: (context, _) => SwitchListTile(
+              title: const Text('Faction headlines'),
+              subtitle: Text(
+                chat.factionHeadlines.denied
+                    ? 'Your API key cannot read faction headlines. Give it faction access, then turn this off and on'
+                    : "Your faction's announcements above the chat. Needs faction API access",
+              ),
+              value: prefs.factionHeadlines,
+              onChanged: prefs.setFactionHeadlines,
+            ),
+          ),
+          if (prefs.factionHeadlines)
+            SwitchListTile(
+              title: const Text('Only urgent headlines'),
+              subtitle: const Text('Hide the normal ones. With no urgent headline, the line stays hidden'),
+              value: prefs.headlinesUrgentOnly,
+              onChanged: prefs.setHeadlinesUrgentOnly,
+            ),
         ];
       },
     );

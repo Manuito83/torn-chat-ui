@@ -22,6 +22,7 @@ import '../providers/chat_prefs.dart';
 import 'chat_alerts_widgets.dart';
 import 'chat_faction_sheet.dart';
 import 'chat_forum_reader.dart';
+import 'chat_forum_search.dart';
 import 'chat_image_widgets.dart';
 import 'chat_note_widgets.dart';
 import 'chat_person_widgets.dart';
@@ -1108,6 +1109,12 @@ Future<void> showChatPlayerActions(BuildContext context, ChatUser user, {String?
                 subtitle: const Text('Your Chat list in Friends'),
                 onTap: () => Navigator.of(context).pop(('chatfriend', false)),
               ),
+              ListTile(
+                leading: const Icon(Icons.forum_outlined),
+                title: const Text('Forum posts'),
+                subtitle: const Text('What they wrote in the forums'),
+                onTap: () => Navigator.of(context).pop(('forum', false)),
+              ),
               if (slots.onOpenTargetsAndStakeouts != null)
                 ListTile(
                   leading: const Icon(Icons.playlist_add_rounded),
@@ -1182,6 +1189,8 @@ Future<void> showChatPlayerActions(BuildContext context, ChatUser user, {String?
     await showChatPersonSettings(context, user);
   } else if (context.mounted && action == 'chatnote') {
     await showChatNoteEditor(context, id, user.name);
+  } else if (context.mounted && action == 'forum') {
+    await showChatForumSearch(context, author: id, authorName: user.name);
   } else if (context.mounted && action == 'lists') {
     await slots.onOpenTargetsAndStakeouts?.call(context, id, user.name);
   }

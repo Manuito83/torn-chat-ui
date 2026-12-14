@@ -7,6 +7,7 @@ import '../models/chat_price_check.dart';
 import '../providers/chat_link_info.dart';
 import 'chat_bazaar_line.dart';
 import 'chat_motion.dart';
+import 'chat_price_trend.dart';
 import 'chat_scope.dart';
 import 'chat_widgets.dart';
 
@@ -215,6 +216,12 @@ class _ChatTradeInsertState extends State<ChatTradeInsert> {
                                     style: style,
                                   ),
                           ),
+                          ChatPriceTrendLine(
+                            key: ValueKey(('trend', check.id)),
+                            id: check.id,
+                            style: style,
+                            prefix: _checks.length > 1 ? '${check.name} - ' : '',
+                          ),
                           if (seller != null && check.id != ChatPriceCheck.pointsId)
                             ChatBazaarLine(
                               key: ValueKey(check.id),
@@ -387,6 +394,7 @@ class _ChatItemSheetState extends State<_ChatItemSheet> {
                       Text(widget.item.name, style: theme.textTheme.titleLarge),
                       const SizedBox(height: 4),
                       Text('Market value: \$${ChatPriceCheck.short(widget.item.market)}', style: style),
+                      ChatPriceTrendLine(id: id, style: style),
                       const SizedBox(height: 4),
                       if (_lowest == null)
                         const SizedBox(width: 80, child: LinearProgressIndicator(minHeight: 2))

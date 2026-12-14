@@ -5,6 +5,7 @@ const List<String> chatQuickActionIds = [
   'script',
   'status',
   'wiki',
+  'forum',
   'time',
   'bank',
   'emoji',

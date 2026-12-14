@@ -8,6 +8,14 @@ import 'chat_api_host.dart';
 import 'chat_controller.dart';
 import 'chat_prefs.dart';
 
+/// Faction room open, app on screen
+bool chatFactionRoomInView(ChatController chat) {
+  final state = WidgetsBinding.instance.lifecycleState;
+  return chat.currentRoomId == ChatFactionEvents.roomId &&
+      state != AppLifecycleState.paused &&
+      state != AppLifecycleState.hidden;
+}
+
 /// Only while the faction room is open
 class ChatFactionEvents {
   ChatFactionEvents(
@@ -61,8 +69,7 @@ class ChatFactionEvents {
       }
       return;
     }
-    final state = WidgetsBinding.instance.lifecycleState;
-    if (_chat.currentRoomId != roomId || state == AppLifecycleState.paused || state == AppLifecycleState.hidden) return;
+    if (!chatFactionRoomInView(_chat)) return;
     final now = _clock();
     if (!_loading && (_asked == null || now.difference(_asked!) >= every)) {
       _load(now);

@@ -9,11 +9,13 @@ import 'package:torn_chat_core/chat_time.dart' show dataAgeText;
 
 import '../models/chat_chain_report.dart';
 import '../models/chat_forum.dart';
+import '../models/chat_forum_search.dart';
 import '../models/chat_item_aliases.dart';
 import '../models/chat_item_price.dart';
 import '../models/chat_link_info.dart';
 import '../models/chat_links.dart';
 import '../models/chat_price_check.dart';
+import '../models/chat_price_trend.dart';
 import 'chat_api_host.dart';
 import 'chat_bazaar_controller.dart';
 import 'chat_player_card.dart';
@@ -164,6 +166,7 @@ class ChatLinkPreviews {
   Future<String?> Function(Uri uri) fetchPage = _page;
   Future<Map<String, dynamic>?> Function(String id) fetchVideo = _video;
   late Future<(List<Object>, int?)?> Function(int id) fetchMarket = _market;
+  late Future<ChatPriceTrend?> Function(int id) fetchTrend = _trend;
   late Future<Map<String, dynamic>?> Function(String code) fetchAttackLog = _attackLog;
   late Future<Map<String, dynamic>?> Function(int id) fetchChainReport = _chainReport;
   late Future<Map<String, dynamic>?> Function(int id) fetchWarReport = _warReport;
@@ -175,6 +178,8 @@ class ChatLinkPreviews {
   final Map<int, DateTime> _ffAsked = {};
   final Map<int, (DateTime, List<Object>?, int?)> _markets = {};
   final Map<int, _Job<(List<Object>, int?)>> _marketLoading = {};
+  final Map<int, (DateTime, ChatPriceTrend?)> _trends = {};
+  final Map<int, _Job<ChatPriceTrend>> _trendLoading = {};
   final Map<String, DateTime> _inventoryTried = {};
   final Map<String, Future<void>> _inventoryRunning = {};
   int _generation = 0;
@@ -462,6 +467,48 @@ class ChatLinkPreviews {
   /// Null when fresh or unknown
   String? marketAge(int id) => dataAgeText(_markets[id]?.$3);
 
+  /// Last 30 days, null on failure
+  Future<ChatPriceTrend?> priceTrend(int id, bool Function() wanted) {
+    final hit = _trends[id];
+    if (hit != null && DateTime.now().isBefore(hit.$1)) return Future.value(hit.$2);
+    final running = _trendLoading[id];
+    if (running != null) {
+      running.wanted.add(wanted);
+      return running.done.future;
+    }
+    final job = _Job<ChatPriceTrend>(() => fetchTrend(id), wanted);
+    _trendLoading[id] = job;
+    _torn.add(job);
+    return _settle(
+      job,
+      (t) => _trends[id] = (DateTime.now().add(t == null ? const Duration(minutes: 30) : const Duration(hours: 6)), t),
+      () => _trendLoading.remove(id),
+    );
+  }
+
+  Future<ChatPriceTrend?> _trend(int id) async {
+    final points = id == ChatPriceCheck.pointsId;
+    final json = await _api.fetchTornV2(
+      points ? '/market/pointshistory' : '/market/$id/itemhistory',
+      query: {'limit': '${ChatPriceTrend.days}'},
+    );
+    return ChatPriceTrend.parse(json, points ? 'pointshistory' : 'itemhistory');
+  }
+
+  /// Null page on failure
+  Future<({ChatForumSearchPage? page, int? errorId})> forumSearch(Map<String, String> query) async {
+    try {
+      final json = await _api
+          .fetchTornV2('/forum/search', query: query, keepError: true)
+          .timeout(const Duration(seconds: 20));
+      final error = json?['error'];
+      if (error is Map) return (page: null, errorId: error['code'] is int ? error['code'] as int : -1);
+      return (page: ChatForumSearchPage.fromJson(json), errorId: null);
+    } catch (_) {
+      return (page: null, errorId: null);
+    }
+  }
+
   Future<void> askInventory(String category, Future<void> Function() load, bool Function() wanted) {
     final running = _inventoryRunning[category];
     if (running != null) return running;
@@ -561,6 +608,8 @@ class ChatLinkPreviews {
     _ffAsked.clear();
     _markets.clear();
     _marketLoading.clear();
+    _trends.clear();
+    _trendLoading.clear();
     _inventoryTried.clear();
     _inventoryRunning.clear();
     asked.clear();
@@ -579,6 +628,7 @@ class ChatLinkPreviews {
     fetchPage = _page;
     fetchVideo = _video;
     fetchMarket = _market;
+    fetchTrend = _trend;
     fetchAttackLog = _attackLog;
     fetchChainReport = _chainReport;
     fetchWarReport = _warReport;

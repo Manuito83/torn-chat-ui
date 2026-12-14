@@ -335,6 +335,9 @@ class ChatPrefs extends ChangeNotifier {
   bool factionEvents = false;
 
   bool factionEventsDenied = false;
+  bool factionHeadlines = true;
+  bool headlinesUrgentOnly = false;
+  Set<int> closedHeadlines = {};
   bool factionWar = true;
 
   /// Last tab of the chain sheet
@@ -618,6 +621,9 @@ class ChatPrefs extends ChangeNotifier {
     profileIcon = ChatProfileIcon.values.where((v) => v.name == profileIconName).firstOrNull ?? ChatProfileIcon.pda;
     factionEvents = await store.getNativeChatFactionEvents();
     factionEventsDenied = await store.getNativeChatFactionEventsDenied();
+    factionHeadlines = await store.getNativeChatFactionHeadlines();
+    headlinesUrgentOnly = await store.getNativeChatHeadlinesUrgentOnly();
+    closedHeadlines = {for (final id in await store.getNativeChatClosedHeadlines()) ?int.tryParse(id)};
     try {
       playerNotes = {
         for (final e in (jsonDecode(await store.getNativeChatPlayerNotes()) as Map).entries)
@@ -968,6 +974,25 @@ class ChatPrefs extends ChangeNotifier {
     factionEventsDenied = false;
     store.setNativeChatFactionEvents(value);
     store.setNativeChatFactionEventsDenied(false);
+    notifyListeners();
+  }
+
+  void setFactionHeadlines(bool value) {
+    factionHeadlines = value;
+    store.setNativeChatFactionHeadlines(value);
+    notifyListeners();
+  }
+
+  void setHeadlinesUrgentOnly(bool value) {
+    headlinesUrgentOnly = value;
+    store.setNativeChatHeadlinesUrgentOnly(value);
+    notifyListeners();
+  }
+
+  void setClosedHeadlines(Set<int> ids) {
+    if (setEquals(ids, closedHeadlines)) return;
+    closedHeadlines = {...ids};
+    store.setNativeChatClosedHeadlines([for (final id in ids) '$id']);
     notifyListeners();
   }
 
@@ -1899,6 +1924,8 @@ class ChatPrefs extends ChangeNotifier {
     'factionEnemyChain': (factionEnemyChain, setFactionEnemyChain),
     'factionBanker': (factionBanker, setFactionBanker),
     'factionEvents': (factionEvents, setFactionEvents),
+    'factionHeadlines': (factionHeadlines, setFactionHeadlines),
+    'headlinesUrgentOnly': (headlinesUrgentOnly, setHeadlinesUrgentOnly),
     'itemPrice': (itemPrice, setItemPrice),
     'priceCheck': (priceCheck, setPriceCheck),
     'slangEverywhere': (slangEverywhere, setSlangEverywhere),
@@ -2105,6 +2132,8 @@ class ChatPrefs extends ChangeNotifier {
     store.setNativeChatMarkedUnread([]);
     waitingDismissed = {};
     store.setNativeChatWaitingDismissed([]);
+    closedHeadlines = {};
+    store.setNativeChatClosedHeadlines([]);
     savedMessages = [];
     playerNotes = {};
     chatFriends = {};

@@ -21,6 +21,7 @@ import '../widgets/chat_color_widgets.dart';
 import '../widgets/chat_compose_tools.dart';
 import '../widgets/chat_composer.dart';
 import '../widgets/chat_faction_events_widgets.dart';
+import '../widgets/chat_faction_headlines.dart';
 import '../widgets/chat_faction_roster_widgets.dart';
 import '../widgets/chat_filter_widgets.dart';
 import '../widgets/chat_link_widgets.dart';
@@ -837,6 +838,7 @@ class _ChatConversationPageState extends State<ChatConversationPage> {
           ChatStartingBar(starting: chat.starting, phrases: chat.isLoaded(widget.roomId)),
           ?_runtime.slots.factionTestStripBuilder?.call(context, room.id),
           if (faction) ChatFactionRosterLines(prefs: _runtime.prefs, roomId: room.id),
+          if (faction) const ChatFactionHeadlinesBanner(),
           if (!room.isDm && _runtime.prefs.filterOf(room.id).isActive)
             ChatFilterStrip(
               hidden: chat.visibleMessagesFor(room.id).length - chat.filteredMessagesFor(room.id).length,

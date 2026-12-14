@@ -19,6 +19,7 @@ import '../providers/chat_controller.dart';
 import '../providers/chat_player_lookup.dart';
 import '../providers/chat_prefs.dart';
 import 'chat_bank_widgets.dart';
+import 'chat_forum_search.dart';
 import 'chat_help.dart';
 import 'chat_link_widgets.dart';
 import 'chat_scope.dart';
@@ -110,7 +111,7 @@ class _ChatComposeToolsState extends State<ChatComposeTools> {
 
   void _start(ChatCommandRun run) {
     if (!mounted) return;
-    _runAction(run.id);
+    _runAction(run.id, run.args);
     switch (run.id) {
       case 'price':
         _query.text = run.args;
@@ -122,7 +123,7 @@ class _ChatComposeToolsState extends State<ChatComposeTools> {
     }
   }
 
-  void _runAction(String id) {
+  void _runAction(String id, [String args = '']) {
     switch (id) {
       case 'price':
         _openPricing();
@@ -136,6 +137,8 @@ class _ChatComposeToolsState extends State<ChatComposeTools> {
         showChatStatusSheet(context, widget.onInsert);
       case 'wiki':
         _show(_Tool.wiki, _wikiFocus);
+      case 'forum':
+        showChatForumSearch(context, text: args, onInsert: widget.onInsert);
       case 'time':
         _insertTime();
       case 'bank':
@@ -783,6 +786,7 @@ class ChatQuickActionsEditor extends StatelessWidget {
     'script': (Icons.code_rounded, 'Share script'),
     'status': (Icons.monitor_heart_outlined, 'Status'),
     'wiki': (Icons.menu_book_outlined, 'Wiki'),
+    'forum': (Icons.forum_outlined, 'Forum'),
     'time': (Icons.schedule_rounded, 'Time'),
     'bank': (Icons.account_balance_outlined, 'Request money'),
     'emoji': (Icons.add_reaction_outlined, 'Emojis'),
